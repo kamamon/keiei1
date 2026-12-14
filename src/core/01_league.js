@@ -142,6 +142,8 @@ const MLB_DATA = {
     'ノーブル時計', 'クリアスカイ航空', 'ヘリテージ・エナジー', 'グリーンフィールド・マーケット', 'オーシャンパーク銀行', 'ベンチマーク証券', 'ストームライト自動車',
     'ポラリス・ペイ', 'ミッドウェスト乳業', 'カスケード・アウトドア'],
   DOW: ['月', '火', '水', '木', '金', '土', '日'],
+  /* 守備位置の略号はアメリカ式（SS・3B・CF など） */
+  POS_S: { P: 'P', C: 'C', '1B': '1B', '2B': '2B', '3B': '3B', SS: 'SS', OF: 'OF', LF: 'LF', CF: 'CF', RF: 'RF', DH: 'DH' },
   DRAFT_CATS: [['高校', 130], ['大学', 170], ['短大', 30]],
   BONUS: [13300, 4300, 2500, 1830, 1400, 1100, 870, 730, 670, 600],
   ROOKIE_SAL: [150, 150, 150, 150, 150, 150, 150, 150, 150, 150],
@@ -175,7 +177,7 @@ const MLB_DATA = {
 
 /* ---------- 切り替え ---------- */
 function lgTables() {
-  return { REGIONS, REGION_W, PLACES, LEAGUES, TEAM_DEFS, COMPANIES, DOW, DRAFT_CATS, BONUS, ROOKIE_SAL, FRN_FROM, LIM, TIX, CAMP_SITES,
+  return { REGIONS, REGION_W, PLACES, LEAGUES, TEAM_DEFS, COMPANIES, DOW, POS_S, DRAFT_CATS, BONUS, ROOKIE_SAL, FRN_FROM, LIM, TIX, CAMP_SITES,
     REC_SEED_LG, REC_SEED_CAR, REC_SEED_TM, MILESTONES, MS_BIG, MS_NEAR };
 }
 let LG_NPB_DATA = null;

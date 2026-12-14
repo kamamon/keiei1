@@ -7,6 +7,10 @@ function subTags(p, o) {
   return `<span class="subs">${l.map(x => `<span class="sub l${x.lv}" title="${esc(POS_JP[x.k])}：${SUB_LVN[x.lv]}">${POS_S[x.k]}${SUB_MARK[x.lv]}</span>`).join('')}</span>`;
 }
 /* 一覧の「位置」欄：本職＋サブ */
+/* 本職＋サブの文字列（メジャー版は「SS 2B○」のように空ける） */
+function posStr(p) { const s = subStr(p); return POS_S[p.pos] + (s ? (LG.mlb ? ' ' : '') + s : ''); }
+/* 投手の型（メジャー版は SP・RP） */
+function ptMark(p, short) { return LG.mlb ? (p.pt === 'SP' ? 'SP' : 'RP') : short ? (p.pt === 'SP' ? '先' : '救') : (p.pt === 'SP' ? '先発' : '救援'); }
 function posCell(p) { return isP(p) ? roleOf(p) : `${POS_S[p.pos]}${subTags(p)}`; }
 function skChip(x) { return `<span class="sk ${x.cls}" title="${esc(x.d)}">${esc(x.lbl)}</span>`; }
 function skChips(p, max) {

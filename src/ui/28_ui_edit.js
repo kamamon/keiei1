@@ -23,7 +23,7 @@ SCREENS.edit = () => {
     { k: 'num', l: '背番', v: p => p.num, num: true, h: p => p.num >= 0 ? `<span class="num">${numStr(p)}</span>` : '' },
     { k: 'n', l: '名前', v: p => p.name, h: p => `${pLink(p)}${genTag(p, true)}${p.frn ? ' <span class="tag">外</span>' : ''}` },
     { k: 't', l: '所属', v: p => p.team * 10 + (p.lv || 0), h: whereLabel },
-    { k: 'pos', l: '位置', v: p => p.pos, h: p => isP(p) ? (p.pt === 'SP' ? '先発' : '救援') : POS_S[p.pos] + subTags(p) },
+    { k: 'pos', l: '位置', v: p => p.pos, h: p => isP(p) ? ptMark(p) : POS_S[p.pos] + subTags(p) },
     { k: 'age', l: '年齢', v: p => p.age, num: true, h: p => p.age },
     { k: 'o', l: '総合', v: ovr, h: p => av(ovr(p)) },
     { k: 'pt', l: '伸びしろ', v: potv, h: p => gr(potv(p)) },

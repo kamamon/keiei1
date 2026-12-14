@@ -51,7 +51,7 @@ function addSubXp(p, k, x) {
   return 0;
 }
 function subList(p) { return SUB_KEYS.filter(k => p.sub && p.sub[k]).map(k => ({ k, lv: p.sub[k] })); }
-function subStr(p, sep) { return subList(p).map(x => POS_S[x.k] + SUB_MARK[x.lv]).join(sep === undefined ? '' : sep); }
+function subStr(p, sep) { return subList(p).map(x => POS_S[x.k] + SUB_MARK[x.lv]).join(sep === undefined ? (LG.mlb ? ' ' : '') : sep); }
 function subLearned(p, k, lv) {
   if (p.team >= 0 && G.user && isUser(p.team)) notify('dev', `${p.name}が${POS_JP[k]}の守備を覚えました（${SUB_MARK[lv]} ${SUB_LVN[lv]}）`, { pid: p.id, go: 'training' });
 }
