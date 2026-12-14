@@ -103,13 +103,15 @@ function postBracket() {
 /* ---------- 成績・タイトル ---------- */
 SCREENS.stats = () => {
   const tab = getTab('stats', 'leaders');
-  const t = [['leaders', 'リーグ上位'], ['mine', '自球団の個人成績'], ['teams', 'チーム成績'], ['awards', '表彰']];
+  const t = [['leaders', 'リーグ上位'], ['data', 'データ'], ['mine', '自球団の個人成績'], ['teams', 'チーム成績'], ['awards', '表彰']];
   let body = '';
   if (tab === 'leaders') {
     const lg = +(getTab('statsLg', String(uT().league)));
     const box = (k) => { const d = STAT_DEFS[k]; const l = leaders(lg, k, 5); return panel(d.n, l.length ? `<table class="t compact"><tbody>${l.map((x, i) => `<tr class="${x.p.team === G.user.tid ? 'me' : ''}"><td class="num">${i + 1}</td><td>${pLink(x.p)}</td><td class="small">${tMark(x.p.team)}</td><td class="num">${d.fmt ? d.fmt(x.v) : x.v}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">規定に達した選手はまだいません</div>', { flush: true }); };
     body = `<div class="row" style="margin-bottom:12px">${seg('statsLg', [['0', LEAGUES[0]], ['1', LEAGUES[1]]], lg)}</div>
       <div class="grid g3">${['avg', 'hr', 'rbi', 'h', 'sb', 'obp', 'era', 'w', 'so', 'sv', 'hp', 'whip'].map(box).join('')}</div>`;
+  } else if (tab === 'data') {
+    body = dataRanking();
   } else if (tab === 'mine') {
     const ps = roster(G.user.tid);
     const bat = ps.filter(p => !isP(p) && p.st.pa > 0), pit = ps.filter(p => isP(p) && p.st.g > 0);
