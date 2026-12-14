@@ -122,6 +122,7 @@ MODALS.pedit = ({ id }) => {
     body: `<div class="ed"><div class="ed-col">
       <section class="ed-sec"><h4>基本</h4>${basic}</section>
       <section class="ed-sec"><h4>能力 <span class="small muted">総合 <b id="peOvr">${draftOvr(d)}</b>　伸びしろ <b id="pePot">${draftPot(d)}</b></span></h4>${attrs}</section>
+      <section class="ed-sec"><h4>データ <span class="small muted">計測値</span></h4>${edDataSec(d)}</section>
       <section class="ed-sec"><h4>サブポジション</h4>${subs}</section>
     </div><div class="ed-col">
       <section class="ed-sec"><h4>特殊能力</h4><div class="small muted" style="margin-bottom:6px">段階つき（A〜G。Dがふつう）</div>${lvSel}${chk('b', 'プラス')}${chk('r', 'マイナス')}${chk('au', '金（特別）')}</section>
@@ -135,7 +136,95 @@ function peLive() {
   const d = UI.f.pe; if (!d) return;
   const o = $('#peOvr'), t = $('#pePot'); if (o) o.textContent = draftOvr(d); if (t) t.textContent = draftPot(d);
   for (const k of editKeys(d)) { const el = document.querySelector(`[data-gr="${k}"]`); if (el) el.innerHTML = gr(d.a[k]); }
+  peDataRefresh();
 }
+/* データを変えたあと：動いた能力・上限・個性のつまみを画面に写す */
+function peSync() {
+  const d = UI.f.pe; if (!d) return;
+  for (const k of editKeys(d)) {
+    const a = document.querySelector(`[data-i="peAttr"][data-w="a"][data-k="${k}"]`); if (a) a.value = Math.round(d.a[k]);
+    const c = document.querySelector(`[data-i="peAttr"][data-w="cap"][data-k="${k}"]`); if (c) c.value = Math.round(Math.max(d.cap[k], d.a[k]));
+  }
+  document.querySelectorAll('[data-i="peTr"]').forEach(el => { const v = +d.tr[el.dataset.k] || 0; el.value = v.toFixed(1); const s = $('#peTrV_' + el.dataset.k); if (s) s.textContent = trAxisVal(v); });
+  peLive();
+}
+
+/* ---------- データ（計測値）の編集 ----------
+   数値を変えると、つながっている能力（緑）・個性（黄）が動く。届かない分と、連動を外したときは個人差（点線）で合わせる */
+const ED_STY_N = { sw: ['コンパクト', 'フルスイング'], la: ['ゴロ', 'フライ'], ag: ['じっくり', '積極的'], fr: ['フレーミング下手', 'フレーミング上手'], zn: ['コーナー', 'ゾーン'] };
+function edLinked() { return UI.f.peLink !== false; }
+function edFmtV(k, v) { return v == null || !isFinite(v) ? '' : (+v).toFixed(edDec(k)); }
+function edChip(s, linked) {
+  const ln = () => { const [t, k] = s.link.split(':'); return t === 'a' ? [ATTR_JP[k], `能力「${ATTR_JP[k]}」と連動`, 'ab'] : [ED_STY_N[k][1], `個性「${ED_STY_N[k][0]}⇔${ED_STY_N[k][1]}」と連動`, 'st']; };
+  if (linked && s.link) { const [n, t, c] = ln(); return `<span class="lk ${c}" title="${esc(t)}">${esc(n)}</span>`; }
+  if (s.ind) return '<span class="lk ind" title="計測の個人差（試合の結果には影響しません）">個人差</span>';
+  const [n] = ln(); return `<span class="lk off" title="連動させると変えられます">${esc(n)}</span>`;
+}
+function edRow(s, v, linked) {
+  const mk = edMk(s.k), M = MET[mk]; const can = edCanEdit(s, linked); const f = edDec(s.k);
+  return `<div class="edm-r${can ? '' : ' dis'}" title="${esc(M.h || '')}"><span class="edm-n">${esc(M.n)}${s.est ? '<small>見込み</small>' : ''}</span>`
+    + `<input class="inp num" type="number" step="${Math.pow(10, -f)}" value="${edFmtV(s.k, v)}" data-c="peMet" data-k="${s.k}" aria-label="${esc(M.n)}"${can ? '' : ' disabled'}>`
+    + `<span class="edm-m"><span class="edm-u">${esc(M.u)}<span class="mu" data-mph="${s.k}">${metSubTxt(mk, v)}</span></span>${edChip(s, linked)}</span></div>`;
+}
+function edSgn(v) { return (v >= 0 ? '+' : '') + v.toFixed(0); }
+function edPitchTable(d, pr, linked) {
+  const rows = pitchRows(pr); if (!rows.length) return '';
+  const main = edMainFb(d);
+  const inp = (r, k, v, st) => `<input class="inp num" type="number" step="${st}" value="${v}" data-c="pePm" data-t="${r.t}" data-k="${k}" aria-label="${esc(r.n)}の${k === 'velo' ? '球速' : k === 'spin' ? '回転数' : '回転効率'}">`;
+  const body = rows.map(r => `<tr><td class="nowrap"><span class="pdot" style="background:${r.c}"></span>${esc(r.n)}${linked && r.t === main ? ' <span class="lk ab" title="能力「球速」と連動">球速</span>' : ''}</td>`
+    + `<td class="num">${inp(r, 'velo', r.velo.toFixed(1), 0.1)}${LG.mlb ? `<span class="mu" data-pmv="${r.t}:mph">${(r.velo / 1.609344).toFixed(1)}</span>` : ''}</td>`
+    + `<td class="num">${inp(r, 'spin', Math.round(r.spin / 10) * 10, 10)}</td><td class="num">${inp(r, 'eff', Math.round(r.eff), 1)}</td>`
+    + `<td class="num" data-pmv="${r.t}:ivb">${edSgn(r.ivb)}</td><td class="num" data-pmv="${r.t}:hb">${edSgn(r.hb)}</td></tr>`).join('');
+  return `<h5 class="edm-g">球種</h5><div class="tw"><table class="t compact pm-ed"><thead><tr><th>球種</th><th class="num">球速<small>km/h</small></th><th class="num">回転数<small>rpm</small></th><th class="num">回転効率<small>%</small></th><th class="num" title="ホップ成分（重力だけの軌道との差）">縦変化<small>cm</small></th><th class="num" title="腕の側が＋">横変化<small>cm</small></th></tr></thead><tbody>${body}</tbody></table></div>
+  <p class="small faint" style="margin:6px 0 0">${linked && main ? `${esc(pitchName(main))}の球速は能力の「球速」と連動します。` : ''}能力の球速を変えると、すべての球種の球速が変わります。回転数・回転効率は球種ごとの個人差で、縦・横の変化量に表れます。球種の種類・割合・出来は「個性」で変えられます。</p>`;
+}
+function edDataSec(d) {
+  const linked = edLinked(); const pr = edProbe(d); const P = d.pos === 'P';
+  const t0 = P ? pitTrack(pr) : batTrack(pr);
+  const val = k => k === 'evx' ? evMu(pr) : t0[k];
+  let h = `<label class="chk edm-link"><input type="checkbox" data-c="peLink" ${linked ? 'checked' : ''}>能力と連動させる</label>
+    <p class="small faint" style="margin:4px 0 8px">${linked
+      ? 'データを変えると、つながっている<span class="lk ab">能力</span>や<span class="lk st">個性</span>も一緒に変わり、試合の結果に表れます。能力や個性を変えれば、データも変わります。'
+      : '能力・個性はそのままで、計測の<span class="lk ind">個人差</span>だけを動かして数値を合わせます（試合の結果は変わりません）。能力や個性とだけつながっている項目は、連動させると変えられます。'}</p>`;
+  for (const [g, list] of edSpecs(d)) if (list.length) h += `<h5 class="edm-g">${g}</h5><div class="edm">${list.map(s => edRow(s, val(s.k), linked)).join('')}</div>`;
+  if (P) h += edPitchTable(d, pr, linked);
+  return h;
+}
+/* 下書きからデータを計算し直して、入力欄と変化量の表示を書き換える */
+function peDataRefresh() {
+  const d = UI.f.pe; if (!d || !document.querySelector('[data-c="peMet"]')) return;
+  const pr = edProbe(d); const P = d.pos === 'P';
+  const t0 = P ? pitTrack(pr) : batTrack(pr);
+  document.querySelectorAll('[data-c="peMet"]').forEach(el => {
+    const k = el.dataset.k; const v = k === 'evx' ? evMu(pr) : t0[k];
+    el.value = edFmtV(k, v);
+    const m = document.querySelector(`[data-mph="${k}"]`); if (m) m.textContent = metSubTxt(edMk(k), v);
+  });
+  if (!P) return;
+  for (const r of t0.rows || []) {
+    const q = (k, v) => { const el = document.querySelector(`[data-c="pePm"][data-t="${r.t}"][data-k="${k}"]`); if (el) el.value = v; };
+    q('velo', r.velo.toFixed(1)); q('spin', Math.round(r.spin / 10) * 10); q('eff', Math.round(r.eff));
+    const c = (k, s) => { const el = document.querySelector(`[data-pmv="${r.t}:${k}"]`); if (el) el.textContent = s; };
+    c('ivb', edSgn(r.ivb)); c('hb', edSgn(r.hb)); c('mph', (r.velo / 1.609344).toFixed(1));
+  }
+}
+ACT.peLink = el => { UI.f.peLink = el.checked; renderModalRoot(); };
+ACT.peMet = el => {
+  const d = UI.f.pe; if (!d) return;
+  const k = el.dataset.k; const v = parseFloat(el.value);
+  if (!isFinite(v)) { peDataRefresh(); return; }
+  const r = edSetMet(d, k, v, edLinked());
+  if (r && !r.ok) toast(`${MET[edMk(k)].n}は ${metFmt(edMk(k), r.v)} までにしました`);
+  peSync();
+};
+ACT.pePm = el => {
+  const d = UI.f.pe; if (!d) return;
+  const t = el.dataset.t, k = el.dataset.k; const v = parseFloat(el.value);
+  if (!isFinite(v)) { peDataRefresh(); return; }
+  const r = edSetPitch(d, t, k, v, edLinked());
+  if (r && !r.ok) toast(`${pitchName(t)}の${k === 'velo' ? '球速' : k === 'spin' ? '回転数' : '回転効率'}は ${k === 'velo' ? r.v.toFixed(1) + ' km/h' : k === 'spin' ? Math.round(r.v / 10) * 10 + ' rpm' : Math.round(r.v) + '%'} までにしました`);
+  peSync();
+};
 /* 個性の編集：スタイルの軸（−2.5〜+2.5）と、投手は球種（割合と出来） */
 const TR_AXES_B = [['la', 'ゴロ', 'フライ'], ['pl', '広角', '引っ張り'], ['ag', 'じっくり', '積極的'], ['fb', '変化球', '速球'], ['sw', 'コンパクト', 'フルスイング']];
 const TR_AXES_P = [['gb', 'フライ', 'ゴロ'], ['ri', '沈む直球', 'ホップする直球'], ['zn', 'コーナー', 'ゾーン']];
@@ -151,13 +240,13 @@ function traitEditor(d) {
     h += `<div class="ax"><span class="axl">腕の角度</span><input type="range" min="-20" max="70" step="1" value="${aa}" data-i="peTrAa" aria-label="腕の角度"><span class="axr small" id="peTrAa">${formOf(aa)} ${aa}°</span></div></div>`;
     const ar = t.ar || (t.ar = []);
     const qNear = q => Q_OPTS.reduce((b, o) => Math.abs(o[0] - q) < Math.abs(b[0] - q) ? o : b, Q_OPTS[1])[0];
-    h += `<div class="small muted" style="margin-top:10px">球種（チェックで投げる・割合は合計100%になるよう自動で調整）</div><div class="ars-ed">${PITCH_ORDER.map(k => { const x = ar.find(y => y.t === k); return `<label><input type="checkbox" data-c="peArOn" data-k="${k}" ${x ? 'checked' : ''}><span><span class="pdot" style="background:${PITCH[k].c}"></span>${esc(pitchName(k))}</span>${x ? `<input class="inp num" type="number" min="1" max="100" value="${x.u}" data-c="peArU" data-k="${k}" aria-label="${esc(pitchName(k))}の割合"><select class="inp" data-c="peArQ" data-k="${k}" aria-label="${esc(pitchName(k))}の出来">${Q_OPTS.map(([v, l]) => opt(v, l, qNear(x.q))).join('')}</select>` : '<span></span><span></span>'}</label>`; }).join('')}</div>`;
+    h += `<div class="small muted" style="margin-top:10px">球種（チェックで投げる・割合は合計100%になるよう自動で調整）</div><div class="ars-ed">${PITCH_ORDER.map(k => { const x = ar.find(y => y.t === k); return `<label><input type="checkbox" data-c="peArOn" data-k="${k}" ${x ? 'checked' : ''}><span${x ? '' : ' class="w"'} title="${esc(pitchName(k))}"><span class="pdot" style="background:${PITCH[k].c}"></span>${esc(pitchName(k))}</span>${x ? `<input class="inp num" type="number" min="1" max="100" value="${x.u}" data-c="peArU" data-k="${k}" aria-label="${esc(pitchName(k))}の割合"><select class="inp" data-c="peArQ" data-k="${k}" aria-label="${esc(pitchName(k))}の出来">${Q_OPTS.map(([v, l]) => opt(v, l, qNear(x.q))).join('')}</select>` : ''}</label>`; }).join('')}</div>`;
   } else h += '</div>';
   h += `<p class="small faint" style="margin:8px 0 0">${P ? 'ゴロ型は本塁打を許しにくく三振は少なめ、ホップする直球は三振が多くフライが増え、ゾーン型は四球が少ない代わりに打たれやすくなります。' : 'フライ・引っ張り・フルスイングは本塁打が増える代わりに三振や凡打も増え、積極的なほど四球が減ります。速球型は速い投手に、変化球型は変化球の多い投手に強くなります。'}</p>`;
   return h;
 }
-ACT.peTr = el => { const d = UI.f.pe; const v = +el.value; d.tr[el.dataset.k] = v; const s = $('#peTrV_' + el.dataset.k); if (s) s.textContent = trAxisVal(v); };
-ACT.peTrAa = el => { const d = UI.f.pe; d.tr.aa = +el.value; const s = $('#peTrAa'); if (s) s.textContent = formOf(+el.value) + ' ' + el.value + '°'; };
+ACT.peTr = el => { const d = UI.f.pe; const v = +el.value; d.tr[el.dataset.k] = v; const s = $('#peTrV_' + el.dataset.k); if (s) s.textContent = trAxisVal(v); peDataRefresh(); };
+ACT.peTrAa = el => { const d = UI.f.pe; d.tr.aa = +el.value; const s = $('#peTrAa'); if (s) s.textContent = formOf(+el.value) + ' ' + el.value + '°'; peDataRefresh(); };
 ACT.peArOn = el => {
   const d = UI.f.pe; const ar = d.tr.ar || (d.tr.ar = []); const k = el.dataset.k;
   if (el.checked) { if (!ar.some(x => x.t === k)) ar.push({ t: k, u: 10, q: 0, s: 0, e: 0, v: 0 }); }
@@ -165,7 +254,7 @@ ACT.peArOn = el => {
   renderModalRoot();
 };
 ACT.peArU = el => { const x = (UI.f.pe.tr.ar || []).find(y => y.t === el.dataset.k); if (x) x.u = clamp(+el.value || 1, 1, 100); };
-ACT.peArQ = el => { const x = (UI.f.pe.tr.ar || []).find(y => y.t === el.dataset.k); if (x) x.q = +el.value; };
+ACT.peArQ = el => { const x = (UI.f.pe.tr.ar || []).find(y => y.t === el.dataset.k); if (x) x.q = +el.value; peDataRefresh(); };
 ACT.peTxt = el => { UI.f.pe[el.dataset.k] = el.value; };
 ACT.peNum = el => { UI.f.pe[el.dataset.k] = el.dataset.k === 'sal' ? moneyFrom(+el.value) : +el.value; };
 ACT.peAttr = el => { const d = UI.f.pe; const [lo, hi] = attrRange(el.dataset.k); d[el.dataset.w][el.dataset.k] = clamp(+el.value || lo, lo, el.dataset.w === 'cap' && el.dataset.k === 'vel' ? velCapMax() : hi); peLive(); };

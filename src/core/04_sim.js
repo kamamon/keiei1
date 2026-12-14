@@ -137,18 +137,33 @@ function pickStarter(tid, roles, dayNo) {
   const p = maxBy(cands, x => spOvr(x) + x.a.sta * 0.2);
   p.ls = dayNo; return p;
 }
+/* 疲れた選手を休ませる。捕手は疲れていなくても、週に1日ほどは控えの捕手に任せる（正捕手は全試合の8割ほどに出る）。
+   その週に4試合以上マスクをかぶった捕手は、次の試合を p4（5試合以上なら p5）の確率で休む */
+const C_REST = { from: 4, p4: 0.25, p5: 0.6 };
 function restTired(tid, lu) {
   const inLu = new Set(lu.map(x => x.p.id));
   const bench = rosterLv(tid, 1).filter(p => !isP(p) && p.injW === 0 && !inLu.has(p.id) && !benched(p));
-  return lu.map(x => {
-    if (x.p.fat >= 78 && chance(0.7) && bench.length) {
-      const rep = maxBy(bench, p => slotScore(p, x.pos) + (x.pos === 'C' && !canCatch(p) ? -40 : 0));
-      if (rep && slotScore(rep, x.pos) > slotScore(x.p, x.pos) - 25 && (x.pos !== 'C' || canCatch(rep))) {
-        bench.splice(bench.indexOf(rep), 1); return { p: rep, pos: x.pos };
-      }
+  const out = lu.slice();
+  for (let i = 0; i < out.length; i++) {
+    const x = out[i];
+    const tired = x.p.fat >= 78 && chance(0.7);
+    const dayOff = !tired && x.pos === 'C' && x.p.wkG >= C_REST.from && chance(x.p.wkG > C_REST.from ? C_REST.p5 : C_REST.p4);
+    if (!(tired || dayOff) || !bench.length) continue;
+    const thr = dayOff ? 40 : 25;
+    const rep = maxBy(bench, p => slotScore(p, x.pos) + (x.pos === 'C' && !canCatch(p) ? -40 : 0));
+    if (rep && slotScore(rep, x.pos) > slotScore(x.p, x.pos) - thr && (x.pos !== 'C' || canCatch(rep))) {
+      bench.splice(bench.indexOf(rep), 1); out[i] = { p: rep, pos: x.pos }; continue;
     }
-    return x;
-  });
+    // 控えに捕手がいないときは、指名打者などで出ている捕手がマスクをかぶり、空いた位置にベンチの選手が入る
+    if (x.pos !== 'C') continue;
+    const j = out.findIndex((y, k) => k !== i && y.pos !== 'C' && canCatch(y.p) && slotScore(y.p, 'C') > slotScore(x.p, 'C') - thr);
+    if (j < 0) continue;
+    const fill = maxBy(bench, p => slotScore(p, out[j].pos));
+    if (!fill) continue;
+    bench.splice(bench.indexOf(fill), 1);
+    out[i] = { p: out[j].p, pos: 'C' }; out[j] = { p: fill, pos: out[j].pos };
+  }
+  return out;
 }
 
 function setupSide(tid, idx, S) {

@@ -157,8 +157,9 @@ function weeklyMorale(weekRes) {
     }
   }
 }
+/* 試合に出た野手の疲れ（捕手の重い負担は、週に1日ほど控えに任せる休みで表す：restTired） */
 function batterFatigue(res) {
-  for (const id of res.bp) { const p = P_(id); if (p) p.fat = Math.min(100, p.fat + (p.pos === 'C' ? 4 : 2.2)); }
+  for (const id of res.bp) { const p = P_(id); if (p) p.fat = Math.min(100, p.fat + 2.2); }
 }
 
 /* ---------- 故障 ---------- */
