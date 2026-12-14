@@ -31,7 +31,7 @@ function growCtx(tid) {
     if (t >= 4 && t <= 7 && G.camp) {
       const site = CAMP_SITES[G.camp.site], th = CAMP_THEMES[G.camp.theme], it = CAMP_INT[G.camp.int];
       ctx.camp = { site, th, it, guest: G.camp.guest };
-      ctx.mult *= site.grow * it.grow * (G.camp.guest ? 1.06 : 1) * (1 + facMult('team', 'spring') * 0.025);
+      ctx.mult *= site.grow * it.grow * (G.camp.guest ? 1.06 : 1) * (1 + facMult('team', 'spring') * 0.025) * (ctx.ox ? ctx.ox.camp : 1);
     }
     if ((t === 41 || t === 42) && G.fallCamp && G.fallCamp.on) ctx.fall = G.fallCamp.theme;
   } else {
@@ -62,7 +62,7 @@ function growPlayer(p, ctx) {
   const dorm = age <= 23 ? (ctx.fDorm || 1) : 1;
   // チーム運営（2軍の環境・育成アカデミー・機器）の効果。自球団だけ
   const ox = ctx.ox;
-  const oxF = ox ? (p.lv === 1 ? 1 : ox.farm * (p.lv === 3 ? ox.f3 : 1)) * (age <= 20 ? ox.y20 : 1) : 1;
+  const oxF = ox ? (p.lv === 1 ? 1 : ox.farm * (p.lv === 3 ? ox.f3 : 1)) * (age <= 20 ? ox.y20 : 1) * (age <= 23 ? ox.y23 : 1) : 1;
   const kxm = ox ? (p.lv === 1 ? ox.kx : ox.kxF) : null;
   let gain = 0;
   for (const k of keys) {
@@ -144,7 +144,7 @@ function weeklyMorale(weekRes) {
       if (p.age <= 23) tg += dorm;
       if (p.ren && p.ren.st === 'hold') tg -= 10;
       if (p.postY === G.year && p.postRef) tg -= 20;
-      if (ox) { tg += ox.mor + (p.lv === 1 ? htM - rd * ROAD_FX.mor : ox.morF); if (careHas(p.id)) tg += CARE_FX.mor; }
+      if (ox) { tg += ox.mor + (p.lv === 1 ? htM - rd * ROAD_FX.mor : ox.morF) + (p.age <= 23 ? ox.morY : 0); if (careHas(p.id)) tg += CARE_FX.mor; }
       const sp = p.per === 'mypace' ? 0.07 : p.per === 'shy' ? 0.25 : 0.14;
       p.mor = clamp(p.mor + (tg - p.mor) * sp + rn(0, 1.5), 5, 100);
       // 調子
@@ -169,7 +169,7 @@ function injMult(p) {
     m *= 1 - (coach('cond') - 50) * 0.004;
     m *= TRAIN_INT[G.user.train].inj;
     if (G.camp && G.camp.theme === 'stamina' && G.camp.done) m *= 0.85;
-    const t = curTurn(); if (t >= 4 && t <= 7 && G.camp) m *= CAMP_SITES[G.camp.site].inj * CAMP_INT[G.camp.int].inj * (1 - facMult('team', 'spring') * 0.03);
+    const t = curTurn(); if (t >= 4 && t <= 7 && G.camp) m *= CAMP_SITES[G.camp.site].inj * CAMP_INT[G.camp.int].inj * (1 - facMult('team', 'spring') * 0.03) * (G.ops ? opsFx().campInj : 1);
     if (G.ops) {
       const ox = opsFx();
       m *= ox.inj * (isP(p) ? ox.injP : 1) * (p.lv !== 1 ? ox.injF : 1);

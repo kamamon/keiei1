@@ -641,3 +641,12 @@ td .mu { display: inline; margin-left: 4px; }
 .tev.done { opacity: .7; }
 .tev-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .tev-f { margin-top: 4px; min-height: 0; }
+.eqrow.own { box-shadow: inset 3px 0 0 var(--ball); }
+.eqhint { margin: 0; padding: 10px 14px 0; }
+.facchips { margin-bottom: 12px; }
+.facchips .seg button { font-size: 12.5px; padding: 6px 10px; }
+.facchips .seg .cnt { font-size: 11px; opacity: .8; margin-left: 3px; }
+.g-fac { grid-template-columns: minmax(0, 1fr) 300px; margin-top: 16px; align-items: start; }
+#faceq { margin-top: 16px; scroll-margin-top: 80px; }
+.g-fac #faceq { margin-top: 0; }
+@media (max-width: 1100px) { .g-fac { grid-template-columns: minmax(0, 1fr); } }
