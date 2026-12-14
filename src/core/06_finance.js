@@ -465,12 +465,12 @@ function weeklyFinance() {
   book('exp', 'scout', G.budget.scout / 48);
   book('exp', 'dev', G.budget.dev / 48);
   book('exp', 'sales', G.budget.sales / 48);
-  book('exp', 'other', otherCost(T) / 48 * (G.user.policy === 'profit' ? 0.92 : 1));
+  book('exp', 'other', (otherCost(T) * (G.user.policy === 'profit' ? 0.92 : 1) - opsStdYear()) / 48);
   book('exp', 'interest', sum(G.fin.loans, l => l.bal * l.rate) / 48);
   if (season) {
     book('rev', 'tv', tvAnnual(T) / 25);
-    const away = G.fin.awayWeek || 0; book('exp', 'travel', away * 300); G.fin.awayWeek = 0;
   }
+  opsWeeklyFinance();
   const online = T.fans * 2.5 * (T.pop / 60) * (1 + adEffect('goods') + G.town.stat.goods) * (season ? 1.15 : 0.8) * (1 + (G.flags.goodsBoost || 0));
   book('rev', 'goods', online);
   book('rev', 'town', townWeeklyRevenue(season));

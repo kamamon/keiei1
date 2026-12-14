@@ -29,6 +29,7 @@ function renovate(kind, key) {
   const f = facObj(kind, key); const c = renovateCost(kind, key);
   if (c <= 0 || G.fin.cash < c) return false;
   book('exp', 'capex', c); G.fin.capexY = (G.fin.capexY || 0) + c; f.cond = 100;
+  if (typeof opsTouch === 'function') opsTouch();
   addNews('biz', `${facDef(kind, key).n}を改修し、設備が新品同様になりました`, { tid: G.user.tid });
   return true;
 }

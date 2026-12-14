@@ -134,7 +134,7 @@ const NAV = [
   { g: 'チーム', items: [['roster', '選手一覧'], ['lineup', 'オーダー・起用'], ['training', '育成・練習'], ['camp', 'キャンプ']] },
   { g: '試合', items: [['schedule', '日程・結果'], ['standings', '順位表'], ['stats', '成績・タイトル']] },
   { g: '編成', items: [['contracts', '契約・年俸'], ['fa', 'FA市場'], ['trade', 'トレード'], ['foreign', '外国人・トライアウト'], ['scout', 'スカウト'], ['draft', 'ドラフト会議']] },
-  { g: '組織', items: [['staff', 'スタッフ']] },
+  { g: '組織', items: [['staff', 'スタッフ'], ['ops', 'チーム運営']] },
   { g: '経営', items: [['finance', '財務・予算'], ['stadium', '球場・設備'], ['sponsor', 'スポンサー・命名権'], ['fans', 'ファン・広報'], ['town', '街づくり'], ['plan', '中長期計画']] },
   { g: '記録', items: [['records', '球団史・記録'], ['news', 'ニュース'], ['notes', 'お知らせ'], ['edit', '選手の編集'], ['system', 'セーブ・設定']] }
 ];

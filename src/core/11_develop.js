@@ -23,6 +23,7 @@ function growCtx(tid) {
     ctx.mult *= TRAIN_INT[G.user.train].grow;
     if (G.user.policy === 'dev') ctx.mult *= 1.10;
     ctx.mult *= 1 + facMult('team', 'gym') * 0.04 + facMult('team', 'analytics') * 0.02;
+    if (G.ops) { ctx.ox = opsFx(); ctx.mult *= ctx.ox.grow; }
     ctx.cBat = 0.75 + coach('bat') / 100 * 0.5; ctx.cPit = 0.75 + coach('pit') / 100 * 0.5; ctx.cFld = 0.75 + coach('fld') / 100 * 0.5;
     ctx.cFarm = 0.75 + coach('farm') / 100 * 0.5; ctx.cIk = 0.75 + coach('ikusei') / 100 * 0.5;
     ctx.fIndoor = 1 + facMult('team', 'indoor') * 0.04; ctx.fPen = 1 + facMult('team', 'bullpen') * 0.05;
@@ -30,7 +31,7 @@ function growCtx(tid) {
     if (t >= 4 && t <= 7 && G.camp) {
       const site = CAMP_SITES[G.camp.site], th = CAMP_THEMES[G.camp.theme], it = CAMP_INT[G.camp.int];
       ctx.camp = { site, th, it, guest: G.camp.guest };
-      ctx.mult *= site.grow * it.grow * (G.camp.guest ? 1.06 : 1);
+      ctx.mult *= site.grow * it.grow * (G.camp.guest ? 1.06 : 1) * (1 + facMult('team', 'spring') * 0.025);
     }
     if ((t === 41 || t === 42) && G.fallCamp && G.fallCamp.on) ctx.fall = G.fallCamp.theme;
   } else {
@@ -59,12 +60,16 @@ function growPlayer(p, ctx) {
   const base = 0.15 * (ctx.mult || 1) * per * morF * playF * season * (p.injW > 0 ? 0.3 : 1) * (p.gen ? 1.15 : 1) * (p.prac ? 0.94 : 1);
   const lvF = ctx.team == null ? 1 : p.lv === 1 ? 1 : p.lv === 2 ? (ctx.cFarm || 1) * (ctx.fFarm || 1) : (ctx.cIk || 1) * (ctx.fFarm || 1);
   const dorm = age <= 23 ? (ctx.fDorm || 1) : 1;
+  // チーム運営（2軍の環境・育成アカデミー・機器）の効果。自球団だけ
+  const ox = ctx.ox;
+  const oxF = ox ? (p.lv === 1 ? 1 : ox.farm * (p.lv === 3 ? ox.f3 : 1)) * (age <= 20 ? ox.y20 : 1) : 1;
+  const kxm = ox ? (p.lv === 1 ? ox.kx : ox.kxF) : null;
   let gain = 0;
   for (const k of keys) {
     const cur = p.a[k], cap = p.cap[k];
     if (ageMul > 0 && cur < cap) {
       const room = (cap - cur) / (k === 'vel' ? 4 : 15);
-      let inc = base * ageMul * Math.pow(clamp(room, 0, 1), 0.8) * rf(0.4, 1.6) * lvF * dorm;
+      let inc = base * ageMul * Math.pow(clamp(room, 0, 1), 0.8) * rf(0.4, 1.6) * lvF * dorm * oxF * ((kxm && kxm[k]) || 1);
       if (p.lv === 1) inc *= isP(p) ? (ctx.cPit || 1) * (ctx.fPen || 1) : (BAT_GRP[k] === 'bat' ? (ctx.cBat || 1) * (ctx.fIndoor || 1) : (ctx.cFld || 1));
       else if (isP(p)) inc *= ctx.fPen ? 1 + (ctx.fPen - 1) * 0.5 : 1;
       if (p.focus) inc *= p.focus === k ? 1.6 : 0.85;
@@ -81,6 +86,7 @@ function growPlayer(p, ctx) {
     if (age > g.p) {
       const yrs = age - g.p;
       let dec = (PHYS[k] ? 0.035 : 0.02) * Math.pow(yrs, 0.8) * rf(0.5, 1.5) * (ctx.season === 2 ? 0.5 : 1);
+      if (ox) dec *= ox.decl * (careHas(p.id) ? CARE_FX.decl : 1);
       if (k === 'vel') dec *= 0.35;
       p.a[k] = Math.max(k === 'vel' ? 118 + velOff() : 5, p.a[k] - dec);
       gain -= k === 'vel' ? dec * 2.5 : dec;
@@ -95,7 +101,7 @@ function weeklyDevelopment() {
     for (const p of roster(T.id)) {
       growPlayer(p, ctx);
       if (p.age <= 27 && chance(p.gen ? 0.0015 : 0.0005) && potv(p) - ovr(p) >= 8) breakout(p);
-      if (p.adapt && curTurn() >= SEASON_START) p.adapt = p.adapt > 0 ? Math.max(0, p.adapt - 0.05) : Math.min(0, p.adapt + 0.18);
+      if (p.adapt && curTurn() >= SEASON_START) p.adapt = p.adapt > 0 ? Math.max(0, p.adapt - 0.05) : Math.min(0, p.adapt + 0.18 * (ctx.ox ? ctx.ox.adapt : 1));
     }
   }
   weeklyPractice();
@@ -126,6 +132,9 @@ function weeklyMorale(weekRes) {
     const hasLeader = rosterLv(T.id, 1).some(p => p.per === 'leader' && ovr(p) >= 60);
     const moodB = clamp(sum(rosterLv(T.id, 1), p => skFx(p).mood) * 1.5, -4, 4);
     const dorm = isUser(T.id) ? G.tfac.dorm.lv : (T.facLv || 2) * 0.6;
+    // チーム運営の効果（自球団だけ）。rd＝標準の手配と比べた遠征の疲れ
+    const ox = isUser(T.id) && G.ops ? opsFx() : null;
+    const rd = ox ? roadDelta() : 0, htM = ox && season ? HT_MOR[G.ops.plan.ht] : 0;
     for (const p of roster(T.id)) {
       let tg = 55 + (wp - 0.5) * (p.per === 'passion' ? 60 : 40) + ((mg.lead || 50) - 50) * 0.15 + (hasLeader ? 4 : 0) + moodB;
       if (season) {
@@ -135,14 +144,16 @@ function weeklyMorale(weekRes) {
       if (p.age <= 23) tg += dorm;
       if (p.ren && p.ren.st === 'hold') tg -= 10;
       if (p.postY === G.year && p.postRef) tg -= 20;
+      if (ox) { tg += ox.mor + (p.lv === 1 ? htM - rd * ROAD_FX.mor : ox.morF); if (careHas(p.id)) tg += CARE_FX.mor; }
       const sp = p.per === 'mypace' ? 0.07 : p.per === 'shy' ? 0.25 : 0.14;
       p.mor = clamp(p.mor + (tg - p.mor) * sp + rn(0, 1.5), 5, 100);
       // 調子
-      const vol = (p.per === 'genius' ? 0.18 : p.per === 'shy' ? 0.42 : 0.3) * (skFx(p).swing ? 1.6 : 1);
-      if (chance(vol)) p.form = clamp(p.form + (chance(0.5 + (p.mor - 50) / 200) ? 1 : -1), -2, 2);
-      else if (p.form !== 0 && chance(0.25)) p.form += p.form > 0 ? -1 : 1;
+      const vol = (p.per === 'genius' ? 0.18 : p.per === 'shy' ? 0.42 : 0.3) * (skFx(p).swing ? 1.6 : 1) * (ox ? ox.vol : 1);
+      const up = 0.5 + (p.mor - 50) / 200 + (ox ? ox.formUp - (p.lv === 1 ? rd * ROAD_FX.form : 0) : 0);
+      if (chance(vol)) p.form = clamp(p.form + (chance(up) ? 1 : -1), -2, 2);
+      else if (p.form !== 0 && chance(0.25 + (ox && p.form < 0 ? ox.slump : 0))) p.form += p.form > 0 ? -1 : 1;
       // 疲労（野手）
-      if (!isP(p)) p.fat = Math.max(0, p.fat - 8 - (p.lv !== 1 ? 20 : 0));
+      if (!isP(p)) p.fat = Math.max(0, p.fat - 8 - (p.lv !== 1 ? 20 : 0) - (ox ? ox.fat : 0));
     }
   }
 }
@@ -158,7 +169,13 @@ function injMult(p) {
     m *= 1 - (coach('cond') - 50) * 0.004;
     m *= TRAIN_INT[G.user.train].inj;
     if (G.camp && G.camp.theme === 'stamina' && G.camp.done) m *= 0.85;
-    const t = curTurn(); if (t >= 4 && t <= 7 && G.camp) m *= CAMP_SITES[G.camp.site].inj * CAMP_INT[G.camp.int].inj;
+    const t = curTurn(); if (t >= 4 && t <= 7 && G.camp) m *= CAMP_SITES[G.camp.site].inj * CAMP_INT[G.camp.int].inj * (1 - facMult('team', 'spring') * 0.03);
+    if (G.ops) {
+      const ox = opsFx();
+      m *= ox.inj * (isP(p) ? ox.injP : 1) * (p.lv !== 1 ? ox.injF : 1);
+      if (p.lv === 1) m *= 1 + roadDelta() * ROAD_FX.inj;
+      if (careHas(p.id)) m *= CARE_FX.inj;
+    }
   } else if (p.team >= 0) m *= 1.05 - (G.teams[p.team].facLv || 2) * 0.03;
   return clamp(m, 0.15, 3);
 }
@@ -184,7 +201,7 @@ function weeklyInjuries() {
   for (const T of G.teams) for (const p of roster(T.id)) {
     if (p.injW > 0) {
       let rec = 1;
-      if (isUser(T.id)) rec += facMult('team', 'medical') * 0.08 + G.town.stat.heal + (coach('cond') - 50) * 0.004;
+      if (isUser(T.id)) rec += facMult('team', 'medical') * 0.08 + G.town.stat.heal + (coach('cond') - 50) * 0.004 + (G.ops ? opsFx().rec + (careHas(p.id) ? CARE_FX.rec : 0) : 0);
       else rec += (T.facLv || 2) * 0.05;
       p.injW = Math.max(0, p.injW - rec);
       if (p.injW < 0.5) { const nm = p.injN; p.injW = 0; p.injN = ''; if (isUser(T.id) && p.lv === 1) touch(); if (isUser(T.id)) { p.recovered = G.year * 100 + t; if (p.lv !== 3 || ovr(p) >= 50) notify('injury', `${p.name}が${nm ? nm + 'から' : '故障から'}復帰しました${p.lv === 1 ? '' : '（いまは2軍）'}`, { pid: p.id, go: 'roster' }); } }
@@ -194,11 +211,13 @@ function weeklyInjuries() {
 
 /* ---------- キャンプ（2月）・秋季キャンプ・ウィンターリーグ ---------- */
 function defaultCampSite() { return LG.mlb ? 'arizona' : 'miyazaki'; }
+/* キャンプ地の専用施設があると、キャンプの費用が1段階につき8%安くなる */
+function campCost(site) { return Math.round(CAMP_SITES[site].cost * (1 - ((G.tfac && G.tfac.spring) ? G.tfac.spring.lv : 0) * 0.08)); }
 function startCamp() {
   if (!G.camp) G.camp = { site: defaultCampSite(), theme: 'balance', int: 'normal', guest: false };
   if (!CAMP_SITES[G.camp.site]) G.camp.site = defaultCampSite();
   const site = CAMP_SITES[G.camp.site];
-  book('exp', 'camp', site.cost + (G.camp.guest ? 2000 : 0));
+  book('exp', 'camp', campCost(G.camp.site) + (G.camp.guest ? 2000 : 0));
   uT().pop = clamp(uT().pop + site.pop, 0, 99);
   if (site.frn) for (const p of roster(G.user.tid)) if ((p.frn || (LG.mlb && p.nat && p.nat !== 'US')) && p.adapt < 0) p.adapt = Math.min(0, p.adapt + 2);
   G.camp.started = true;

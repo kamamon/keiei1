@@ -89,7 +89,6 @@ function playSeasonGame(g, dayIdx, isMakeup) {
   }
   const res = playGame(g.h, g.a, { rec: true, dayNo: G.dayNo, box: userGame, log: userGame });
   g.done = true; g.hs = res.hs; g.as = res.as; g.id = G.gid++;
-  if (g.a === uid) G.fin.awayWeek = (G.fin.awayWeek || 0) + 1;
   applyRecord(g.h, g.a, res);
   g.att = homeGameEconomy(g.h, g.a, typeof dayIdx === 'number' ? dayIdx : 4, false);
   gameInjuries(res);
@@ -107,6 +106,7 @@ function playWeekGames(turn) {
   for (let i = 0; i < n; i++) {
     const d = w * n + i;
     if (d >= G.sched.days.length) break;
+    opsDay(G.sched.days[d]);
     if (G.sched.days[d].length) playDay(G.sched.days[d], d, false); else { G.dayNo++; touch(); }
     G.day = d + 1;
   }
@@ -123,7 +123,7 @@ function scheduleMakeups() {
 }
 function playMakeups() {
   scheduleMakeups();
-  G.sched.mkDays.forEach((day, i) => playDay(day, 2 + (i % 4), true));
+  G.sched.mkDays.forEach((day, i) => { opsDay(day); playDay(day, 2 + (i % 4), true); });
 }
 
 /* ---------- ボックススコアの保存（ユーザー試合のみ・最近40試合） ---------- */
