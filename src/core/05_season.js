@@ -81,7 +81,7 @@ function rainProb(m) { return ({ 3: 0.03, 4: 0.04, 5: 0.04, 6: 0.09, 7: 0.05, 8:
 function playSeasonGame(g, dayIdx, isMakeup) {
   const uid = G.user.tid;
   const userGame = g.h === uid || g.a === uid;
-  if (!isMakeup && !stadOf(g.h).dome && chance(rainProb(G.month))) {
+  if (!isMakeup && !stadOf(g.h).dome && chance(rainProb(G.month) * (g.h === uid ? 1 - stadFx().rain : 1))) {
     g.rain = true; g.done = true; G.sched.makeup.push({ h: g.h, a: g.a });
     if (userGame) addNews('game', `${tName(g.a)}戦は雨天中止。予備日に振り替えます`, { tid: uid });
     if (g.h === uid) G.fin.rainouts = (G.fin.rainouts || 0) + 1;

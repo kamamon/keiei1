@@ -48,6 +48,7 @@ function stadSatisfaction() {
   s -= Math.min(12, (G.stad.age || 0) * 0.25);
   s += G.town.stat.sat || 0;
   s += G.flags.satBonus || 0;
+  s += stadFx().sat;
   if (G.stad.honey > 1) s += 8;
   return clamp(s, 15, 100);
 }
@@ -67,7 +68,7 @@ function userTicketSale(D, cap, priceMul) {
   let att = 0, rev = 0; const by = {};
   for (const k of ['out', 'inn', 'pre']) {
     const d = TIX[k]; const share = caps[k] / cap; const price = G.tix[k] * (priceMul || 1);
-    const ref = d.ref * rm * (k === 'pre' ? 1 + G.stad.fac.vip.lv * 0.05 : 1) * (priceMul || 1);
+    const ref = d.ref * rm * (k === 'pre' ? (1 + G.stad.fac.vip.lv * 0.05) * (1 + stadFx().pre) : 1) * (priceMul || 1);
     const dem = D * share * Math.pow(ref / Math.max(300, price), d.el);
     const a = Math.min(caps[k], dem);
     by[k] = a; att += a; rev += a * price;
@@ -82,6 +83,7 @@ function userAttMult() {
   m *= 1 + adEffect('att');
   m *= G.stad.honey || 1;
   m *= 1 + (G.flags.attBoost || 0);
+  m *= 1 + stadFx().att;
   return m;
 }
 function pickPromo() {
@@ -111,14 +113,15 @@ function homeGameEconomy(hid, aid, dayIdx, post) {
   if (!post && wkend.includes(wd)) promo = pickPromo();
   if (!promo && !post && G.promo.queue.length && wd === wkend[0] - 1 && chance(0.3)) promo = pickPromo();
   const pd = promo ? PROMOS[promo] : null;
-  if (pd) D *= 1 + pd.att * (1 + G.stad.fac.light.lv * 0.08);
+  const sx = stadFx();
+  if (pd) D *= 1 + pd.att * (1 + G.stad.fac.light.lv * 0.08) * (1 + sx.promo);
   const sale = userTicketSale(D, cap, post ? 1.3 : 1);
   const att = Math.round(sale.att);
   const f = G.stad.fac;
   const tw = G.town.stat;
   const share = G.stad.owned ? 1 : 0.5;
-  const foodPc = (700 + f.food.lv * 200) * (1 + tw.food) * (pd && pd.food ? 1 + pd.food : 1) * (1 + (G.flags.foodBoost || 0));
-  const goodsPc = (250 + f.shop.lv * 100) * (0.6 + T.pop / 100 * 0.8) * (1 + tw.goods + adEffect('goods')) * (pd && pd.goods ? 1 + pd.goods : 1) * (1 + (G.flags.goodsBoost || 0));
+  const foodPc = (700 + f.food.lv * 200) * (1 + tw.food) * (pd && pd.food ? 1 + pd.food : 1) * (1 + (G.flags.foodBoost || 0)) * (1 + sx.food);
+  const goodsPc = (250 + f.shop.lv * 100) * (0.6 + T.pop / 100 * 0.8) * (1 + tw.goods + adEffect('goods')) * (pd && pd.goods ? 1 + pd.goods : 1) * (1 + (G.flags.goodsBoost || 0)) * (1 + sx.goods);
   book('rev', 'ticket', sale.rev);
   book('rev', 'food', att * foodPc * share / 10000);
   book('rev', 'goods', att * goodsPc / 10000);
@@ -474,7 +477,7 @@ function weeklyFinance() {
   const online = T.fans * 2.5 * (T.pop / 60) * (1 + adEffect('goods') + G.town.stat.goods) * (season ? 1.15 : 0.8) * (1 + (G.flags.goodsBoost || 0));
   book('rev', 'goods', online);
   book('rev', 'town', townWeeklyRevenue(season));
-  book('rev', 'farm', (season ? 120 + G.tfac.farm.lv * 70 : 25) * (0.6 + T.pop / 100));
+  book('rev', 'farm', (season ? 120 + G.tfac.farm.lv * 70 : 25) * (0.6 + T.pop / 100) * (1 + stadFx().farmRev));
   if (G.user.policy === 'profit') book('rev', 'goods', online * 0.05);
   sponsorWeekly();
   namingWeekly();

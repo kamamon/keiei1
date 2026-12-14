@@ -103,7 +103,7 @@ function facRow(kind, key) {
   return `<tr><td><b>${d.n}</b><div class="small muted">${d.d}</div></td><td class="num">Lv${f.lv}<span class="faint">/${d.max}</span></td>
     <td style="min-width:110px">${f.lv ? `${bar(f.cond, 100, f.cond >= 70 ? 'ball' : f.cond >= 50 ? 'strike' : 'out')}<span class="small faint">状態 ${Math.round(f.cond)}%</span>` : '<span class="faint small">未整備</span>'}</td>
     <td>${b ? `<span class="tag lamp">工事中 残り${b.wk}週</span>` : f.lv >= d.max ? '<span class="tag b">最大</span>' : `<button class="btn xs pri" data-a="facUp" data-k="${kind}" data-key="${key}" ${c.ok ? '' : 'disabled title="' + esc(c.why) + '"'}>Lv${f.lv + 1}へ ${fmtOku(d.cost[f.lv])}・${d.wk[f.lv]}週</button>${!c.ok && c.why !== '資金が足りません' ? `<div class="small faint">${esc(c.why)}</div>` : ''}`}</td>
-    <td>${f.lv && f.cond < 95 ? `<button class="btn xs" data-a="facRen" data-k="${kind}" data-key="${key}" ${G.fin.cash >= rc ? '' : 'disabled'}>改修 ${fmtOku(rc)}</button>` : ''}</td></tr>`;
+    <td>${f.lv && f.cond < 95 ? `<button class="btn xs" data-a="facRen" data-k="${kind}" data-key="${key}" ${G.fin.cash >= rc ? '' : 'disabled'}>改修 ${fmtOku(rc)}</button>` : ''}</td>${facEqCell(kind, key)}</tr>`;
 }
 SCREENS.stadium = () => {
   const tab = getTab('stadium', 'stad');
@@ -111,8 +111,10 @@ SCREENS.stadium = () => {
   const tb = tabs('stadium', [['stad', '本拠地球場'], ['team', 'チーム施設'], ['new', '球場の買収・新球場']], tab);
   const head = `${art(S.dome ? 'dome' : 'stadium', { h1: true, kicker: '球場・設備', title: esc(stadiumName()), sub: `${comma(capOf(T.id))}人・${S.dome ? 'ドーム' : '屋外'}・${S.owned ? '球団が保有' : '借りている球場'}` })}<div class="panel" style="margin-bottom:16px">${tiles([['本拠地', esc(stadiumName()), S.dome ? 'ドーム' : '屋外'], ['収容人数', comma(capOf(T.id)) + '人', S.fac.seats.lv ? `増設Lv${S.fac.seats.lv}` : ''], ['観戦満足度', Math.round(stadSatisfaction()), '設備・状態・築年数で決まる'], ['所有', S.owned ? '球団所有' : '賃借', S.owned ? '使用料なし' : `使用料 ${fmtOku(S.rent)}／年`], ['築年数', (S.age || 0) + '年']])}</div>`;
   let body = '';
-  if (tab === 'stad') body = panel('球場の設備', `<div class="tw"><table class="t"><thead><tr><th>設備</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th></tr></thead><tbody>${Object.keys(STAD_FAC).map(k => facRow('stad', k)).join('')}</tbody></table></div>`, { flush: true }) + '<p class="small muted">設備は少しずつ傷み、状態が下がると効果が落ちます。スタンド増設とフィールド整備はオフシーズン（10月〜2月）だけ着工できます。</p>';
-  else if (tab === 'team') body = panel('チーム施設', `<div class="tw"><table class="t"><thead><tr><th>施設</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th></tr></thead><tbody>${Object.keys(TEAM_FAC).map(k => facRow('team', k)).join('')}</tbody></table></div>`, { flush: true }) + '<p class="small muted">施設の効果は「チーム運営」の効果のまとめで確かめられます。練習の機器や、医療・食事・遠征の体制もそこで決められます。 <button class="btn xs" data-a="go" data-v="ops">チーム運営</button></p>';
+  if (tab === 'stad') body = panel('球場の施設', `<div class="tw"><table class="t"><thead><tr><th>施設</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th><th>設備</th></tr></thead><tbody>${Object.keys(STAD_FAC).map(k => facRow('stad', k)).join('')}</tbody></table></div>`, { flush: true }) + '<p class="small muted">施設は少しずつ傷み、状態が下がると効果が落ちます。スタンド増設とフィールド整備はオフシーズン（10月〜2月）だけ着工できます。「設備」を押すと、その施設に置く設備を細かく選べます。</p>' +
+    `<div class="grid g-fac"><div id="faceq">${facEqPanel('stad', facSelKey('stad'))}</div><div>${stadFxPanel()}</div></div>`;
+  else if (tab === 'team') body = panel('チーム施設', `<div class="tw"><table class="t"><thead><tr><th>施設</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th><th>設備</th></tr></thead><tbody>${Object.keys(TEAM_FAC).map(k => facRow('team', k)).join('')}</tbody></table></div>`, { flush: true }) + '<p class="small muted">「設備」を押すと、その施設に置く練習の機器や医療機器などを細かく選べます。施設と設備の効果は「チーム運営」の効果のまとめで確かめられます。 <button class="btn xs" data-a="go" data-v="ops">チーム運営</button></p>' +
+    `<div id="faceq">${facEqPanel('team', facSelKey('team'))}</div>`;
   else {
     const P = G.project;
     const ns = UI.f.ns || (UI.f.ns = { type: 'roof', cap: 38000 });

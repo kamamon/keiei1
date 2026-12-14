@@ -654,6 +654,15 @@ td .mu { display: inline; margin-left: 4px; }
 .tev.done { opacity: .7; }
 .tev-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .tev-f { margin-top: 4px; min-height: 0; }
+.eqrow.own { box-shadow: inset 3px 0 0 var(--ball); }
+.eqhint { margin: 0; padding: 10px 14px 0; }
+.facchips { margin-bottom: 12px; }
+.facchips .seg button { font-size: 12.5px; padding: 6px 10px; }
+.facchips .seg .cnt { font-size: 11px; opacity: .8; margin-left: 3px; }
+.g-fac { grid-template-columns: minmax(0, 1fr) 300px; margin-top: 16px; align-items: start; }
+#faceq { margin-top: 16px; scroll-margin-top: 80px; }
+.g-fac #faceq { margin-top: 0; }
+@media (max-width: 1100px) { .g-fac { grid-template-columns: minmax(0, 1fr); } }
 
 </style>
 </head>
@@ -3453,7 +3462,7 @@ function rainProb(m) { return ({ 3: 0.03, 4: 0.04, 5: 0.04, 6: 0.09, 7: 0.05, 8:
 function playSeasonGame(g, dayIdx, isMakeup) {
   const uid = G.user.tid;
   const userGame = g.h === uid || g.a === uid;
-  if (!isMakeup && !stadOf(g.h).dome && chance(rainProb(G.month))) {
+  if (!isMakeup && !stadOf(g.h).dome && chance(rainProb(G.month) * (g.h === uid ? 1 - stadFx().rain : 1))) {
     g.rain = true; g.done = true; G.sched.makeup.push({ h: g.h, a: g.a });
     if (userGame) addNews('game', `${tName(g.a)}戦は雨天中止。予備日に振り替えます`, { tid: uid });
     if (g.h === uid) G.fin.rainouts = (G.fin.rainouts || 0) + 1;
@@ -3850,6 +3859,7 @@ function stadSatisfaction() {
   s -= Math.min(12, (G.stad.age || 0) * 0.25);
   s += G.town.stat.sat || 0;
   s += G.flags.satBonus || 0;
+  s += stadFx().sat;
   if (G.stad.honey > 1) s += 8;
   return clamp(s, 15, 100);
 }
@@ -3869,7 +3879,7 @@ function userTicketSale(D, cap, priceMul) {
   let att = 0, rev = 0; const by = {};
   for (const k of ['out', 'inn', 'pre']) {
     const d = TIX[k]; const share = caps[k] / cap; const price = G.tix[k] * (priceMul || 1);
-    const ref = d.ref * rm * (k === 'pre' ? 1 + G.stad.fac.vip.lv * 0.05 : 1) * (priceMul || 1);
+    const ref = d.ref * rm * (k === 'pre' ? (1 + G.stad.fac.vip.lv * 0.05) * (1 + stadFx().pre) : 1) * (priceMul || 1);
     const dem = D * share * Math.pow(ref / Math.max(300, price), d.el);
     const a = Math.min(caps[k], dem);
     by[k] = a; att += a; rev += a * price;
@@ -3884,6 +3894,7 @@ function userAttMult() {
   m *= 1 + adEffect('att');
   m *= G.stad.honey || 1;
   m *= 1 + (G.flags.attBoost || 0);
+  m *= 1 + stadFx().att;
   return m;
 }
 function pickPromo() {
@@ -3913,14 +3924,15 @@ function homeGameEconomy(hid, aid, dayIdx, post) {
   if (!post && wkend.includes(wd)) promo = pickPromo();
   if (!promo && !post && G.promo.queue.length && wd === wkend[0] - 1 && chance(0.3)) promo = pickPromo();
   const pd = promo ? PROMOS[promo] : null;
-  if (pd) D *= 1 + pd.att * (1 + G.stad.fac.light.lv * 0.08);
+  const sx = stadFx();
+  if (pd) D *= 1 + pd.att * (1 + G.stad.fac.light.lv * 0.08) * (1 + sx.promo);
   const sale = userTicketSale(D, cap, post ? 1.3 : 1);
   const att = Math.round(sale.att);
   const f = G.stad.fac;
   const tw = G.town.stat;
   const share = G.stad.owned ? 1 : 0.5;
-  const foodPc = (700 + f.food.lv * 200) * (1 + tw.food) * (pd && pd.food ? 1 + pd.food : 1) * (1 + (G.flags.foodBoost || 0));
-  const goodsPc = (250 + f.shop.lv * 100) * (0.6 + T.pop / 100 * 0.8) * (1 + tw.goods + adEffect('goods')) * (pd && pd.goods ? 1 + pd.goods : 1) * (1 + (G.flags.goodsBoost || 0));
+  const foodPc = (700 + f.food.lv * 200) * (1 + tw.food) * (pd && pd.food ? 1 + pd.food : 1) * (1 + (G.flags.foodBoost || 0)) * (1 + sx.food);
+  const goodsPc = (250 + f.shop.lv * 100) * (0.6 + T.pop / 100 * 0.8) * (1 + tw.goods + adEffect('goods')) * (pd && pd.goods ? 1 + pd.goods : 1) * (1 + (G.flags.goodsBoost || 0)) * (1 + sx.goods);
   book('rev', 'ticket', sale.rev);
   book('rev', 'food', att * foodPc * share / 10000);
   book('rev', 'goods', att * goodsPc / 10000);
@@ -4276,7 +4288,7 @@ function weeklyFinance() {
   const online = T.fans * 2.5 * (T.pop / 60) * (1 + adEffect('goods') + G.town.stat.goods) * (season ? 1.15 : 0.8) * (1 + (G.flags.goodsBoost || 0));
   book('rev', 'goods', online);
   book('rev', 'town', townWeeklyRevenue(season));
-  book('rev', 'farm', (season ? 120 + G.tfac.farm.lv * 70 : 25) * (0.6 + T.pop / 100));
+  book('rev', 'farm', (season ? 120 + G.tfac.farm.lv * 70 : 25) * (0.6 + T.pop / 100) * (1 + stadFx().farmRev));
   if (G.user.policy === 'profit') book('rev', 'goods', online * 0.05);
   sponsorWeekly();
   namingWeekly();
@@ -4621,11 +4633,11 @@ function townWeekly() {
 
 /* =========================================================
    チーム運営：遠征の手配・医療・体づくり・食事・生活支援・分析
-   機器の購入・球団行事・選手ごとの個別ケア
+   施設の設備（機器）の購入・球団行事・選手ごとの個別ケア
    ・すべて「標準」なら、これまでと同じ費用・同じ効果になる
      （その他の経費から標準の運営費を差し引き、効果は標準との差だけを加える）
    ・効果は自球団だけにかかる（他球団は標準の扱い）
-   G.ops = { plan: {項目: 段階}, eq: {機器: {age, farm, old}}, care: [選手ID],
+   G.ops = { plan: {項目: 段階}, eq: {設備: {age, farm, n, old}}, care: [選手ID],
              ev: { last: {行事: 通算週}, log: [] }, buff: [{k, wk, fx}],
              road: { cur, std, loc, costW, y: { km, legs, nights, cost, tz, max } }, ver }
    ========================================================= */
@@ -4830,56 +4842,169 @@ function opsDay(dayGames) {
   R.cur = Math.min(100, R.cur); R.std = Math.min(100, R.std);
 }
 
-/* ---------- 機器 ---------- */
-const EQUIP_GROUPS = [['bat', '打撃'], ['pit', '投球'], ['body', '体づくり・回復'], ['life', '生活・移動']];
-/* p: 購入価格 [日本版, メジャー版]、up: 年間の保守費、life: 耐用年数、farm: 2軍にも置ける */
+/* ---------- 施設の設備（機器） ----------
+   f: どの施設に置くか（t:＝チーム施設、s:＝球場の設備、move＝移動）、req: 施設のレベルがいくつ以上で置けるか
+   p: 価格 [日本版, メジャー版]、up: 年間の保守費、life: 耐用年数、farm: 2軍にも置ける、max/unit: 面数・台数を増やせる
+   fx: 選手への効果、sx: 球場・観客への効果 */
 const EQUIP = {
-  radar: { g: 'bat', n: '弾道測定器', d: '投球の回転と、打球の速さ・角度をレーダーで測る', p: [2500, 1200], up: [250, 120], life: 6, farm: true, fx: { kx: { con: 1.015, pow: 1.03, vel: 1.02, brk: 1.025 } } },
-  pmach: { g: 'bat', n: '変化球マシン', d: '相手投手の球筋をそのまま再現するピッチングマシン', p: [5000, 2500], up: [600, 300], life: 5, farm: true, fx: { kx: { con: 1.05, eye: 1.04 } } },
-  vr: { g: 'bat', n: 'VR打撃練習', d: 'ゴーグルの中で相手投手の球を何百球も見ておく', p: [600, 300], up: [150, 80], life: 4, farm: true, fx: { kx: { eye: 1.05, con: 1.01 } } },
-  swing: { g: 'bat', n: 'スイング解析センサー', d: 'バットに付けたセンサーでスイングの速さと軌道を測る', p: [250, 120], up: [50, 25], life: 3, farm: true, fx: { kx: { pow: 1.02, con: 1.02 } } },
-  hscam: { g: 'pit', n: '高速度カメラ', d: '1秒に数千コマで指先とボールの回転を撮り、変化球を磨く', p: [1200, 600], up: [100, 50], life: 5, farm: true, fx: { kx: { brk: 1.05, ctl: 1.03 } } },
-  mocap: { g: 'pit', n: '動作解析システム', d: '球場のカメラで全投手のフォームを毎試合解析し、肩・ひじの異変を早く見つける', p: [8000, 3500], up: [800, 350], life: 7, fx: { injP: 0.9, kx: { vel: 1.02, ctl: 1.02 } } },
-  force: { g: 'pit', n: '床反力計', d: '踏み込む力を測り、球速とパワーにつなげる', p: [1500, 700], up: [100, 50], life: 8, farm: true, fx: { kx: { vel: 1.03, pow: 1.03, spd: 1.02 } } },
-  hypox: { g: 'body', n: '低酸素トレーニング室', d: '高地と同じ空気の部屋で心肺を鍛える', p: [3000, 1300], up: [200, 90], life: 10, fx: { kx: { sta: 1.07, spd: 1.01 }, fat: 0.1 } },
-  wear: { g: 'body', n: 'ウェアラブル端末', d: '練習と試合の負荷、心拍、睡眠を全員分記録して無理を防ぐ', p: [1500, 800], up: [500, 250], life: 4, fx: { inj: 0.96, fat: 0.2 } },
-  cryo: { g: 'body', n: '冷却療法室', d: '零下100度の部屋で炎症を抑え、疲れを早く抜く', p: [2500, 1000], up: [250, 100], life: 8, fx: { fat: 0.4, rec: 0.02 } },
-  hyper: { g: 'body', n: '高気圧酸素カプセル', d: 'たくさんの酸素を体に取り込み、けがの治りを早める', p: [1500, 600], up: [150, 60], life: 8, fx: { rec: 0.04 } },
-  pool: { g: 'body', n: 'リハビリプール', d: '水中トレッドミルつき。けが人も体を動かしながら戻れる', p: [6000, 2500], up: [400, 150], life: 12, fx: { rec: 0.06, decl: 0.97 } },
-  sleep: { g: 'life', n: '睡眠ルーム', d: '球場に仮眠カプセルを置き、デーゲームの前や遠征明けに休む', p: [1000, 400], up: [100, 40], life: 6, fx: { formUp: 0.004, fat: 0.2, road: 0.95 } },
-  lounge: { g: 'life', n: '選手ラウンジ', d: 'ゲームや映画を楽しめる、選手だけのくつろぎの場所', p: [1500, 800], up: [150, 80], life: 8, fx: { mor: 0.6 } },
-  family: { g: 'life', n: '家族ラウンジ・託児室', d: '試合中に家族が過ごせる部屋と、子どもを預かる部屋', p: [1200, 600], up: [100, 50], life: 10, fx: { mor: 0.4, adapt: 1.1 } },
-  bus: { g: 'life', n: 'チーム専用バス', lg: 'npb', d: '500km未満の遠征は、座席を広くとった専用バスで移動する', p: [6000, 0], up: [600, 0], life: 10, fx: {}, road: '近い遠征の疲れ−15%・移動費−20%' },
-  plane: { g: 'life', n: 'チーム専用機', lg: 'mlb', d: '自前の機体ですべての遠征を移動する。チャーター代がいらなくなる', p: [0, 200000], up: [0, 18000], life: 20, fx: {}, road: '移動の疲れ−38%・移動費−60%' }
+  // トレーニング施設
+  wrack: { f: 't:gym', n: 'フリーウエイトエリア', d: 'パワーラックとバーベル・ダンベルをそろえた本格的なウエイト場', p: [2000, 900], up: [150, 70], life: 10, req: 1, farm: true, fx: { kx: { pow: 1.03, arm: 1.01 } } },
+  machine: { f: 't:gym', n: 'トレーニングマシン一式', d: 'けがをしにくい軌道で鍛えられるマシンをそろえる', p: [1500, 700], up: [150, 70], life: 8, req: 1, farm: true, fx: { kx: { pow: 1.01, spd: 1.01, sta: 1.02 }, inj: 0.995 } },
+  agility: { f: 't:gym', n: '反応・敏しょう性の練習器具', d: '光ったボードを素早くたたく反応練習と、ラダー・ハードル', p: [800, 400], up: [80, 40], life: 6, req: 1, farm: true, fx: { kx: { fld: 1.03, spd: 1.01 } } },
+  yoga: { f: 't:gym', n: '柔軟・コンディショニング室', d: 'ストレッチとヨガ、ピラティスで体の柔らかさを保つ', p: [1200, 500], up: [100, 50], life: 12, req: 1, fx: { inj: 0.985, decl: 0.985 } },
+  bodycomp: { f: 't:gym', n: '体組成計・測定ステーション', d: '体脂肪や筋肉量を毎週測り、体づくりの成果を確かめる', p: [600, 300], up: [60, 30], life: 6, req: 1, fx: { grow: 1.005, inj: 0.995 } },
+  track: { f: 't:gym', n: '室内ランニングトラック', d: '雨の日も全力で走れる60mの直線と周回コース', p: [4000, 1800], up: [200, 90], life: 15, req: 2, fx: { kx: { spd: 1.04, sta: 1.02 } } },
+  hypox: { f: 't:gym', n: '低酸素トレーニング室', d: '高地と同じ空気の部屋で心肺を鍛える', p: [3000, 1300], up: [200, 90], life: 10, req: 2, fx: { kx: { sta: 1.07, spd: 1.01 }, fat: 0.05 } },
+  // 室内練習場
+  cage: { f: 't:indoor', n: '打撃ケージ', unit: '面', max: 4, d: '屋根の下で打ち込めるケージ。面数を増やすほど一人あたりの打席が増える', p: [1500, 700], up: [100, 50], life: 15, req: 1, fx: { kx: { con: 1.015, pow: 1.01 } } },
+  pmach: { f: 't:indoor', n: '変化球マシン', d: '相手投手の球筋をそのまま再現するピッチングマシン', p: [5000, 2500], up: [600, 300], life: 5, req: 1, farm: true, fx: { kx: { con: 1.05, eye: 1.04 } } },
+  radar: { f: 't:indoor', n: '弾道測定器', d: '投球の回転と、打球の速さ・角度をレーダーで測る', p: [2500, 1200], up: [250, 120], life: 6, req: 1, farm: true, fx: { kx: { con: 1.015, pow: 1.03, vel: 1.02, brk: 1.025 } } },
+  vr: { f: 't:indoor', n: 'VR打撃練習', d: 'ゴーグルの中で相手投手の球を何百球も見ておく', p: [600, 300], up: [150, 80], life: 4, req: 1, farm: true, fx: { kx: { eye: 1.05, con: 1.01 } } },
+  swing: { f: 't:indoor', n: 'スイング解析センサー', d: 'バットに付けたセンサーでスイングの速さと軌道を測る', p: [250, 120], up: [50, 25], life: 3, req: 1, farm: true, fx: { kx: { pow: 1.02, con: 1.02 } } },
+  knock: { f: 't:indoor', n: 'ノックマシン', d: '打球の速さと方向を変えながら、何百本もノックを打ち出す', p: [500, 250], up: [50, 25], life: 6, req: 1, farm: true, fx: { kx: { fld: 1.02 } } },
+  turfarea: { f: 't:indoor', n: '守備練習用の人工芝エリア', d: '内野のゴロの捕球と送球を、天気に関係なく繰り返せる', p: [3000, 1300], up: [150, 70], life: 10, req: 2, farm: true, fx: { kx: { fld: 1.03, arm: 1.01 } } },
+  slide: { f: 't:indoor', n: '走塁練習レーン', d: 'スライディングと帰塁を練習できる土のレーン', p: [800, 350], up: [40, 20], life: 12, req: 2, fx: { kx: { spd: 1.02 } } },
+  // 投球解析ブルペン
+  mound: { f: 't:bullpen', n: '投球マウンド', unit: '面', max: 3, d: '本番と同じ硬さのマウンド。面数が多いほど同時に投げ込める', p: [800, 400], up: [40, 20], life: 15, req: 1, fx: { kx: { ctl: 1.015, brk: 1.01 } } },
+  hscam: { f: 't:bullpen', n: '高速度カメラ', d: '1秒に数千コマで指先とボールの回転を撮り、変化球を磨く', p: [1200, 600], up: [100, 50], life: 5, req: 1, farm: true, fx: { kx: { brk: 1.05, ctl: 1.03 } } },
+  spin: { f: 't:bullpen', n: '回転数の計測器', d: '1球ごとに回転数と回転軸を測り、球種を磨く', p: [700, 350], up: [70, 35], life: 5, req: 1, farm: true, fx: { kx: { brk: 1.03, vel: 1.01 } } },
+  wball: { f: 't:bullpen', n: '加重ボールプログラム', d: '重さの違うボールで腕の振りを速くする。球速は伸びるが、肩・ひじへの負担も増える', p: [300, 150], up: [50, 25], life: 4, req: 1, farm: true, fx: { kx: { vel: 1.04 }, injP: 1.04 } },
+  force: { f: 't:bullpen', n: '床反力計', d: '踏み込む力を測り、球速とパワーにつなげる', p: [1500, 700], up: [100, 50], life: 8, req: 2, farm: true, fx: { kx: { vel: 1.03, pow: 1.03, spd: 1.02 } } },
+  armcare: { f: 't:bullpen', n: '肩・ひじのケアルーム', d: '投げたあとのアイシングとチューブでの補強を、専任のトレーナーが見る', p: [1500, 700], up: [100, 50], life: 10, req: 2, fx: { injP: 0.95 } },
+  // メディカルセンター
+  xray: { f: 't:medical', n: 'レントゲン・超音波エコー', d: '骨折や肉離れをその場で診断し、治療をすぐ始める', p: [6000, 2000], up: [500, 150], life: 10, req: 1, fx: { inj: 0.995, rec: 0.015 } },
+  ptbed: { f: 't:medical', n: '理学療法ベッド', unit: '台', max: 4, d: '治療とリハビリを同時に受けられる人数が増える', p: [500, 250], up: [60, 30], life: 8, req: 1, fx: { rec: 0.01 } },
+  acup: { f: 't:medical', n: '鍼灸・マッサージ室', d: '鍼と手技で張りをほぐし、疲れを残さない', p: [800, 400], up: [80, 40], life: 10, req: 1, fx: { fat: 0.1, mor: 0.2 } },
+  mri: { f: 't:medical', n: 'MRI装置', d: '院内で撮影して小さな異変を早く見つけ、大きなけがを防ぐ', p: [20000, 6000], up: [1500, 450], life: 10, req: 2, fx: { inj: 0.98, rec: 0.02 } },
+  blood: { f: 't:medical', n: '血液検査・コンディション分析', d: '定期的に血液を調べ、疲れや栄養のかたよりを数字でつかむ', p: [2000, 900], up: [300, 150], life: 6, req: 2, fx: { inj: 0.985, formUp: 0.002 } },
+  // リカバリーセンター
+  cryo: { f: 't:recov', n: '冷却療法室', d: '零下100度の部屋で炎症を抑え、疲れを早く抜く', p: [2500, 1000], up: [250, 100], life: 8, req: 1, fx: { fat: 0.2, rec: 0.015 } },
+  hyper: { f: 't:recov', n: '高気圧酸素カプセル', d: 'たくさんの酸素を体に取り込み、けがの治りを早める', p: [1500, 600], up: [150, 60], life: 8, req: 1, fx: { rec: 0.03 } },
+  contrast: { f: 't:recov', n: '温冷交代浴', d: '熱い湯と冷たい水に交互に入り、血の巡りを良くして疲れを抜く', p: [1500, 600], up: [100, 40], life: 12, req: 1, fx: { fat: 0.15 } },
+  boots: { f: 't:recov', n: '加圧ブーツ・マッサージ機器', d: '脚を空気で締めてむくみを取り、翌日に疲れを残さない', p: [400, 200], up: [60, 30], life: 4, req: 1, fx: { fat: 0.1 } },
+  pool: { f: 't:recov', n: 'リハビリプール', d: '水中トレッドミルつき。けが人も体を動かしながら戻れる', p: [6000, 2500], up: [400, 150], life: 12, req: 2, fx: { rec: 0.04, decl: 0.97 } },
+  float: { f: 't:recov', n: 'フローティングタンク', d: '塩水に浮かんで光と音を遮り、心と体を休める', p: [1200, 500], up: [100, 40], life: 10, req: 2, fx: { mor: 0.3, formUp: 0.002 } },
+  // クラブハウス
+  locker: { f: 't:club', n: 'ロッカールームの改装', d: '一人ずつ広い個室型のロッカーにして、身の回りを整える', p: [2500, 1200], up: [150, 70], life: 15, req: 1, fx: { mor: 0.4 } },
+  dining: { f: 't:club', n: '選手食堂', d: '試合の前後に温かい食事をとれる食堂', p: [3000, 1300], up: [300, 150], life: 12, req: 1, fx: { formUp: 0.003, grow: 1.005 } },
+  lounge: { f: 't:club', n: '選手ラウンジ', d: 'ゲームや映画を楽しめる、選手だけのくつろぎの場所', p: [1500, 800], up: [150, 80], life: 8, req: 1, fx: { mor: 0.5 } },
+  family: { f: 't:club', n: '家族ラウンジ・託児室', d: '試合中に家族が過ごせる部屋と、子どもを預かる部屋', p: [1200, 600], up: [100, 50], life: 10, req: 1, fx: { mor: 0.3, adapt: 1.1 } },
+  sleep: { f: 't:club', n: '睡眠ルーム', d: '仮眠カプセルを置き、デーゲームの前や遠征明けに休む', p: [1000, 400], up: [100, 40], life: 6, req: 1, fx: { formUp: 0.004, fat: 0.1, road: 0.95 } },
+  video: { f: 't:club', n: '映像ミーティングルーム', d: '大画面で相手投手の映像を見ながら攻め方を話し合う', p: [1500, 700], up: [100, 50], life: 8, req: 2, fx: { tac: 0.04 } },
+  // データ分析室
+  tablet: { f: 't:analytics', n: '映像分析ソフトとタブレット', d: '全選手にタブレットを配り、自分の映像とデータをいつでも見られるようにする', p: [600, 300], up: [100, 50], life: 4, req: 1, fx: { tac: 0.03 } },
+  wear: { f: 't:analytics', n: 'ウェアラブル端末', d: '練習と試合の負荷、心拍、睡眠を全員分記録して無理を防ぐ', p: [1500, 800], up: [500, 250], life: 4, req: 1, fx: { inj: 0.97, fat: 0.1 } },
+  mocap: { f: 't:analytics', n: '動作解析システム', d: '球場のカメラで全投手のフォームを毎試合解析し、肩・ひじの異変を早く見つける', p: [8000, 3500], up: [800, 350], life: 7, req: 1, fx: { injP: 0.9, kx: { vel: 1.02, ctl: 1.02 } } },
+  server: { f: 't:analytics', n: 'データ基盤・解析サーバー', d: '試合と練習のデータを一か所に集め、すぐ引き出せるようにする', p: [3000, 1300], up: [400, 200], life: 5, req: 2, fx: { tac: 0.04, grow: 1.005 } },
+  ai: { f: 't:analytics', n: 'AIの対戦分析', d: '相手の配球と打球の傾向をAIが分析し、守備位置と攻め方を提案する', p: [5000, 2200], up: [600, 300], life: 5, req: 3, fx: { tac: 0.06 } },
+  // 2軍本拠地球場
+  fgym: { f: 't:farm', n: '2軍用トレーニングルーム', d: '2軍の選手も1軍と同じように鍛えられる', p: [3000, 1300], up: [150, 70], life: 12, req: 1, fx: { farm: 1.02, injF: 0.97 } },
+  fnight: { f: 't:farm', n: '2軍球場のナイター照明', d: '夜も練習と試合ができ、2軍戦をナイターで開いて観客も増える', p: [8000, 3500], up: [300, 150], life: 20, req: 1, fx: { farm: 1.02 }, sx: { farmRev: 0.10 } },
+  findoor: { f: 't:farm', n: '2軍用の室内練習場', d: '雨の日も2軍の練習を止めない', p: [10000, 4500], up: [400, 200], life: 20, req: 2, fx: { farm: 1.03 } },
+  fstand: { f: 't:farm', n: '2軍球場の観客席と売店', d: 'スタンドと売店を整え、2軍戦にもファンを呼ぶ', p: [6000, 2500], up: [200, 90], life: 20, req: 2, sx: { farmRev: 0.20 } },
+  // 若手選手寮
+  droom: { f: 't:dorm', n: '寮の個室化', d: '相部屋をなくし、若手が自分の時間を持てるようにする', p: [4000, 1800], up: [200, 90], life: 20, req: 1, fx: { morY: 1, y23: 1.01 } },
+  dmeal: { f: 't:dorm', n: '寮の食堂（管理栄養士つき）', d: '朝昼晩、体づくりのための献立を出す', p: [2000, 900], up: [300, 150], life: 12, req: 1, fx: { y23: 1.02 } },
+  dbath: { f: 't:dorm', n: '大浴場・サウナ', d: '練習の疲れを湯船で取る', p: [1500, 700], up: [100, 50], life: 15, req: 1, fx: { morY: 0.5, fat: 0.05 } },
+  dgym: { f: 't:dorm', n: '寮のトレーニングルーム', d: '夜も自主練習ができる', p: [2500, 1100], up: [150, 70], life: 12, req: 2, fx: { y23: 1.02 } },
+  // キャンプ地の専用施設
+  subg: { f: 't:spring', n: 'サブグラウンド', d: '全員が同時に練習できる2面目のグラウンド', p: [6000, 2500], up: [200, 90], life: 20, req: 1, fx: { camp: 1.02 } },
+  slodge: { f: 't:spring', n: '選手宿舎', d: '練習場の隣に宿舎を構え、行き来の疲れをなくす', p: [8000, 3500], up: [300, 140], life: 20, req: 1, fx: { camp: 1.01, campInj: 0.95 } },
+  spen: { f: 't:spring', n: 'キャンプ用ブルペン', unit: '面', max: 3, d: '投手が順番を待たずに投げ込める', p: [600, 300], up: [30, 15], life: 15, req: 1, fx: { camp: 1.01 } },
+  sdome: { f: 't:spring', n: '屋内ドーム練習場', d: '雨の日もキャンプの予定どおりに練習できる', p: [15000, 6000], up: [400, 180], life: 25, req: 2, fx: { camp: 1.03 } },
+  // 育成アカデミー
+  aground: { f: 't:acad', n: 'アカデミーの専用グラウンド', d: '育成選手だけで実戦形式の練習ができる', p: [6000, 2500], up: [200, 90], life: 20, req: 1, fx: { f3: 1.03 } },
+  adorm: { f: 't:acad', n: 'アカデミー寮', d: '若い選手が練習場の隣で暮らす', p: [5000, 2200], up: [250, 110], life: 20, req: 1, fx: { f3: 1.02, y20: 1.01 } },
+  aclass: { f: 't:acad', n: '語学と生活の教室', d: '海外から来た選手に、言葉と生活の習慣を教える', p: [800, 400], up: [150, 70], life: 10, req: 1, fx: { adapt: 1.15, f3: 1.01 } },
+  avideo: { f: 't:acad', n: '育成用の映像・計測設備', d: '育成選手のフォームと数値を毎日記録して、指導に生かす', p: [2000, 900], up: [150, 70], life: 6, req: 2, fx: { f3: 1.02, y20: 1.01 } },
+  // 移動
+  bus: { f: 'move', n: 'チーム専用バス', lg: 'npb', d: '500km未満の遠征は、座席を広くとった専用バスで移動する', p: [6000, 0], up: [600, 0], life: 10, fx: {}, road: '近い遠征の疲れ−15%・移動費−20%' },
+  plane: { f: 'move', n: 'チーム専用機', lg: 'mlb', d: '自前の機体ですべての遠征を移動する。チャーター代がいらなくなる', p: [0, 200000], up: [0, 18000], life: 20, fx: {}, road: '移動の疲れ−38%・移動費−60%' },
+  // 球場：スタンド
+  wideseat: { f: 's:seats', n: '幅の広い座席への交換', d: '座席を一回り広くして、長い試合も快適に見られるようにする', p: [15000, 10000], up: [150, 100], life: 20, req: 0, sx: { sat: 1.0 } },
+  group: { f: 's:seats', n: 'グループ席・テーブル席', d: '仲間や会社の団体で囲めるテーブル席をつくる', p: [21000, 13000], up: [200, 150], life: 15, req: 0, sx: { att: 0.005, food: 0.005 } },
+  // 球場：大型ビジョン
+  ribbon: { f: 's:vision', n: 'リボンビジョン', d: '内野席の帯状のビジョンで、打席の情報と演出を流す', p: [15000, 10000], up: [400, 250], life: 12, req: 1, sx: { sat: 1.0 } },
+  sound: { f: 's:vision', n: '音響システム', d: '応援と演出の音を、球場の隅々までクリアに届ける', p: [12000, 8000], up: [300, 200], life: 15, req: 1, sx: { sat: 0.6, promo: 0.05 } },
+  replay: { f: 's:vision', n: 'リプレー・4K映像設備', d: '見逃した場面や判定の映像を、すぐ大画面に映す', p: [11000, 7500], up: [450, 300], life: 8, req: 2, sx: { sat: 0.8 } },
+  // 球場：飲食エリア
+  craft: { f: 's:food', n: 'クラフトビールバー', d: '地元の醸造所と組んだビールの専門店', p: [19000, 22000], up: [450, 500], life: 10, req: 1, sx: { food: 0.03, sat: 0.3 } },
+  gourmet: { f: 's:food', n: '名物グルメの屋台', d: '球場でしか食べられない名物料理をそろえる', p: [22500, 20000], up: [600, 600], life: 8, req: 1, sx: { food: 0.025, att: 0.003 } },
+  mobile: { f: 's:food', n: 'モバイルオーダー・キャッシュレス', d: '席から注文して受け取るだけ。売店の行列が減る', p: [19000, 18000], up: [750, 800], life: 6, req: 2, sx: { food: 0.02, goods: 0.01, sat: 0.5 } },
+  terrace: { f: 's:food', n: 'バーベキューテラス', d: '外野の一角で、バーベキューをしながら観戦できる', p: [34000, 25000], up: [600, 500], life: 15, req: 3, sx: { food: 0.02, att: 0.005, sat: 0.4 } },
+  // 球場：グッズショップ
+  estore: { f: 's:shop', n: 'オンラインストア連動', d: '球場で見た商品を、その場でスマホからも買える', p: [9000, 12000], up: [450, 500], life: 6, req: 1, sx: { goods: 0.03 } },
+  custom: { f: 's:shop', n: '名入れ・刺しゅう工房', d: '買ったユニフォームに、その場で名前と背番号を入れる', p: [9000, 10000], up: [200, 250], life: 10, req: 1, sx: { goods: 0.02, sat: 0.2 } },
+  photo: { f: 's:shop', n: '記念撮影ブース', d: '選手の等身大パネルと記念写真を撮れる', p: [7500, 6000], up: [150, 120], life: 8, req: 2, sx: { goods: 0.01, sat: 0.4 } },
+  // 球場：プレミアム席
+  field: { f: 's:vip', n: 'フィールドシート', d: 'グラウンドと同じ高さの最前列の席', p: [24000, 16000], up: [450, 300], life: 15, req: 1, sx: { pre: 0.04, sat: 0.4 } },
+  box: { f: 's:vip', n: 'ラウンジつきボックス席', d: '個室とバルコニーを備えた、法人向けの観戦ボックス', p: [34000, 22000], up: [750, 500], life: 15, req: 2, sx: { pre: 0.06, sat: 0.2 } },
+  vlounge: { f: 's:vip', n: 'クラブラウンジ', d: 'プレミアム席の客だけが使える、食事つきのラウンジ', p: [34000, 24000], up: [900, 600], life: 15, req: 3, sx: { pre: 0.06, food: 0.01 } },
+  // 球場：快適設備
+  wifi: { f: 's:amenity', n: '場内Wi-Fi', d: '満員でもつながる無料のWi-Fi', p: [13500, 9000], up: [600, 400], life: 6, req: 1, sx: { sat: 1.0 } },
+  kids: { f: 's:amenity', n: 'キッズエリア・授乳室', d: '子ども連れが安心して一日を過ごせる', p: [22500, 15000], up: [300, 200], life: 12, req: 1, sx: { sat: 0.6, att: 0.004 } },
+  barrier: { f: 's:amenity', n: 'バリアフリーの改修', d: 'スロープとエレベーター、車いす席を増やす', p: [21000, 14000], up: [200, 150], life: 20, req: 1, sx: { sat: 0.6, att: 0.003 } },
+  cover: { f: 's:amenity', n: '屋根つき通路・暑さ対策', d: '日差しと雨を避けられる通路と、ミストの出る休憩所', p: [12000, 8000], up: [200, 150], life: 20, req: 2, sx: { sat: 0.8 } },
+  // 球場：LED照明・演出
+  show: { f: 's:light', n: '光と音の演出プログラム', d: '本塁打と勝利の瞬間に、照明を一斉に光らせる', p: [12000, 8000], up: [400, 250], life: 6, req: 1, sx: { promo: 0.08, sat: 0.4 } },
+  fwork: { f: 's:light', n: '花火の発射台', d: '球場から直接、花火を打ち上げられる', p: [5000, 3500], up: [150, 100], life: 15, req: 2, sx: { promo: 0.06 } },
+  projector: { f: 's:light', n: 'プロジェクションマッピング', d: '試合前のグラウンドに映像を映し出す', p: [12000, 8000], up: [450, 300], life: 8, req: 3, sx: { promo: 0.06, sat: 0.5 } },
+  // 球場：フィールド整備
+  infield: { f: 's:turf', n: '内野の土の入れ替え', d: 'イレギュラーしにくく、足に優しい土に入れ替える', p: [3000, 2000], up: [150, 100], life: 8, req: 1, fx: { inj: 0.995 }, sx: { sat: 0.2 } },
+  drain: { f: 's:turf', n: '散水・排水システム', d: '大雨のあとでも早く水が引き、雨天中止が減る（ドーム球場では効果なし）', p: [7500, 6000], up: [200, 150], life: 20, req: 1, sx: { rain: 0.3 } },
+  growlight: { f: 's:turf', n: '芝の育成ライト', d: '日陰の芝も育て、足元を均一に保つ', p: [6000, 4000], up: [200, 150], life: 10, req: 2, fx: { inj: 0.99 }, sx: { sat: 0.2 } }
 };
+/* 面数・台数を増やしたときの効き目（1つ目を1として） */
+const UNIT_SCALE = [1, 1.7, 2.3, 2.8];
 function eqList() { return Object.keys(EQUIP).filter(k => !EQUIP[k].lg || EQUIP[k].lg === LG.mode); }
-function eqPrice(k, farm) { const d = EQUIP[k]; const p = lgPick(d.p); return Math.round(farm ? p * 0.6 : p); }
-function eqUpkeep(k, farm) { const d = EQUIP[k]; const u = lgPick(d.up); return Math.round(u * (farm ? 1.6 : 1)); }
+/* 置き場所の施設 */
+function eqFac(k) { const f = EQUIP[k].f || ''; if (f.startsWith('t:')) return { kind: 'team', key: f.slice(2) }; if (f.startsWith('s:')) return { kind: 'stad', key: f.slice(2) }; return null; }
+function eqFacName(k) { const fc = eqFac(k); return fc ? facDef(fc.kind, fc.key).n : '移動'; }
+function eqFacLv(k) { const fc = eqFac(k); if (!fc) return 99; const o = facObj(fc.kind, fc.key); return o ? o.lv : 0; }
+function eqFacOk(k) { return eqFacLv(k) >= (EQUIP[k].req || 0); }
+function facEqKeys(kind, key) { const f = (kind === 'stad' ? 's:' : 't:') + key; return eqList().filter(k => EQUIP[k].f === f); }
+function eqUnits(k) { const e = G.ops && G.ops.eq[k]; return e ? (e.n || 1) : 0; }
+function eqBase(k) { return lgPick(EQUIP[k].p); }
+/* 次の1つを買う値段（面数・台数は1つ増えるごとに25%ずつ高くなる）。farm＝2軍への設置分（6割） */
+function eqPrice(k, farm) { return Math.round(farm ? eqBase(k) * 0.6 : eqBase(k) * (1 + 0.25 * eqUnits(k))); }
+function eqUnitPrice(k) { return Math.round(eqBase(k) * (1 + 0.25 * eqUnits(k))); }
+function eqUpkeep(k, farm, n) { const u = lgPick(EQUIP[k].up); return Math.round(u * (n || Math.max(1, eqUnits(k))) * (farm ? 1.6 : 1)); }
 function eqAgeY(e) { return (e.age || 0) / 48; }
 /* 耐用年数を過ぎると、1年ごとに効き目が2割ずつ落ちる（最低4割） */
 function eqEff(k) { const e = G.ops.eq[k]; if (!e) return 0; const over = eqAgeY(e) - EQUIP[k].life; return over <= 0 ? 1 : Math.max(0.4, 1 - Math.ceil(over) * 0.2); }
-function eqUpkeepYear() { let s = 0; for (const k in G.ops.eq) if (EQUIP[k]) s += eqUpkeep(k, G.ops.eq[k].farm); return s; }
-function eqCan(k, farm) {
-  const d = EQUIP[k]; if (!d || (d.lg && d.lg !== LG.mode)) return { ok: false, why: 'この機器は使えません' };
-  const e = G.ops.eq[k];
-  if (farm && !d.farm) return { ok: false, why: '2軍には置けません' };
-  if (e && !farm) return { ok: false, why: '導入済みです' };
-  if (e && farm && e.farm) return { ok: false, why: '2軍にも導入済みです' };
-  const c = eqPrice(k, farm && !!e ? true : false) + (!e && farm ? eqPrice(k, true) : 0);
+function eqScale(k) { const n = eqUnits(k); return n ? eqEff(k) * UNIT_SCALE[Math.min(n, UNIT_SCALE.length) - 1] : 0; }
+function eqUpkeepYear() { let s = 0; for (const k in G.ops.eq) if (EQUIP[k]) s += eqUpkeep(k, G.ops.eq[k].farm, eqUnits(k)); return s; }
+/* mode: new（導入）、newfarm（1軍と2軍に導入）、farm（2軍にも置く）、unit（面数・台数を1つ増やす） */
+function eqCan(k, mode) {
+  const d = EQUIP[k]; if (!d || (d.lg && d.lg !== LG.mode)) return { ok: false, why: 'この設備は使えません' };
+  const e = G.ops.eq[k]; let c;
+  if (mode === 'farm' || mode === 'newfarm') { if (!d.farm) return { ok: false, why: '2軍には置けません' }; }
+  if (mode === 'new' || mode === 'newfarm') { if (e) return { ok: false, why: '導入済みです' }; c = eqBase(k) + (mode === 'newfarm' ? eqPrice(k, true) : 0); }
+  else if (mode === 'farm') { if (!e) return { ok: false, why: 'まだ導入していません' }; if (e.farm) return { ok: false, why: '2軍にも導入済みです' }; c = eqPrice(k, true); }
+  else if (mode === 'unit') { if (!e) return { ok: false, why: 'まだ導入していません' }; if (!d.max || eqUnits(k) >= d.max) return { ok: false, why: 'これ以上は増やせません' }; c = eqUnitPrice(k); }
+  else return { ok: false, why: '' };
+  if (!e && !eqFacOk(k)) return { ok: false, why: `${eqFacName(k)}をLv${d.req}にすると置けます`, cost: c, lock: true };
   if (G.fin.cash < c) return { ok: false, why: '資金が足りません', cost: c };
   return { ok: true, cost: c };
 }
-/* 導入する（farm=true なら2軍にも置く。導入済みなら2軍への追加） */
-function eqBuy(k, farm) {
-  const c = eqCan(k, farm); if (!c.ok) return c;
+function eqBuy(k, mode) {
+  if (mode === true) mode = G.ops.eq[k] ? 'farm' : 'newfarm'; else if (!mode || mode === false) mode = 'new';
+  const c = eqCan(k, mode); if (!c.ok) return c;
   const d = EQUIP[k]; const e = G.ops.eq[k];
   book('exp', 'capex', c.cost); G.fin.capexY = (G.fin.capexY || 0) + c.cost;
-  if (e) e.farm = true; else G.ops.eq[k] = { age: 0, farm: !!farm, y: G.year };
+  let msg;
+  if (mode === 'farm') { e.farm = true; msg = `${d.n}を2軍にも導入しました`; }
+  else if (mode === 'unit') { e.n = (e.n || 1) + 1; msg = `${d.n}を${e.n}${d.unit || 'つ'}に増やしました`; }
+  else { G.ops.eq[k] = { age: 0, farm: mode === 'newfarm', y: G.year, n: 1 }; msg = `${d.n}を導入しました${mode === 'newfarm' ? '（2軍にも設置）' : ''}`; }
   opsTouch();
-  addNews('biz', e ? `${d.n}を2軍にも導入しました（${fmtOku(c.cost)}）` : `${d.n}を導入しました（${fmtOku(c.cost)}${farm ? '・2軍にも設置' : ''}）`, { tid: G.user.tid });
-  return { ok: true, cost: c.cost };
+  addNews('biz', `${msg}（${fmtOku(c.cost)}）`, { tid: G.user.tid });
+  return { ok: true, cost: c.cost, msg };
 }
-function eqRenewCost(k) { const e = G.ops.eq[k]; if (!e) return 0; return Math.round((eqPrice(k) + (e.farm ? eqPrice(k, true) : 0)) * 0.7); }
+function eqRenewCost(k) {
+  const e = G.ops.eq[k]; if (!e) return 0; const n = e.n || 1; let s = 0;
+  for (let i = 0; i < n; i++) s += eqBase(k) * (1 + 0.25 * i);
+  return Math.round((s + (e.farm ? eqBase(k) * 0.6 : 0)) * 0.7);
+}
 function eqRenew(k) {
   const e = G.ops.eq[k]; if (!e) return false; const c = eqRenewCost(k);
   if (G.fin.cash < c) return false;
@@ -4889,6 +5014,17 @@ function eqRenew(k) {
   return true;
 }
 function eqSell(k) { if (!G.ops.eq[k]) return; delete G.ops.eq[k]; opsTouch(); addNews('biz', `${EQUIP[k].n}を手放しました`, { tid: G.user.tid }); }
+/* 球場の設備による効果（満足度・観客・飲食・グッズ・プレミアム席・イベント・雨天中止・2軍戦の収入） */
+const SX_KEYS = ['sat', 'att', 'food', 'goods', 'pre', 'promo', 'rain', 'farmRev'];
+function stadFx() {
+  const O = G.ops; const z = {}; for (const k of SX_KEYS) z[k] = 0;
+  if (!O) return z;
+  const key = G.year * 100 + curTurn() + ':' + (O.ver || 0);
+  if (O._sx && O._sxK === key) return O._sx;
+  for (const k in O.eq) { const d = EQUIP[k]; if (!d || !d.sx) continue; const sc = eqScale(k); for (const x in d.sx) z[x] += d.sx[x] * sc; }
+  z.rain = Math.min(0.6, z.rain);
+  O._sx = z; O._sxK = key; return z;
+}
 
 /* ---------- 選手ごとの個別ケア ---------- */
 const CARE_MAX = 5;
@@ -4956,8 +5092,8 @@ function runTeamEvent(k) {
 }
 
 /* ---------- 効果のまとめ ---------- */
-const FX_MUL = ['grow', 'farm', 'f3', 'y20', 'y23', 'decl', 'inj', 'injP', 'injF', 'vol', 'adapt', 'road'];
-const FX_ADD = ['rec', 'fat', 'formUp', 'slump', 'mor', 'morF', 'tac'];
+const FX_MUL = ['grow', 'farm', 'f3', 'y20', 'y23', 'decl', 'inj', 'injP', 'injF', 'vol', 'adapt', 'road', 'camp', 'campInj'];
+const FX_ADD = ['rec', 'fat', 'formUp', 'slump', 'mor', 'morF', 'morY', 'tac'];
 function fxBlank() { const f = { kx: {}, kxF: {} }; for (const k of FX_MUL) f[k] = 1; for (const k of FX_ADD) f[k] = 0; return f; }
 function fxAdd(f, s, sc, farm) {
   if (!s) return f; sc = sc == null ? 1 : sc;
@@ -4973,7 +5109,7 @@ function newFacFx() {
   return { mor: club * 0.4, vol: 1 - club * 0.015, fat: rc * 0.2, rec: rc * 0.015, inj: 1 - rc * 0.012, f3: 1 + ac * 0.05, y20: 1 + ac * 0.02 };
 }
 function fxPlan(f) { const P = opsPlan(); for (const k in OPS) { const t = OPS[k].lv[P[k] != null ? P[k] : OPS_STD]; if (t && t.fx) fxAdd(f, t.fx); } return f; }
-function fxEquip(f) { for (const k in G.ops.eq) if (EQUIP[k]) fxAdd(f, EQUIP[k].fx, eqEff(k), G.ops.eq[k].farm); return f; }
+function fxEquip(f) { for (const k in G.ops.eq) if (EQUIP[k] && EQUIP[k].fx) fxAdd(f, EQUIP[k].fx, eqScale(k), G.ops.eq[k].farm); return f; }
 function fxBuff(f) { for (const b of G.ops.buff || []) fxAdd(f, b.fx); return f; }
 /* 自球団にかかる効果の合計（週ごとにまとめて計算する） */
 function opsFx() {
@@ -4983,7 +5119,7 @@ function opsFx() {
   const f = fxBlank(); fxPlan(f); fxEquip(f); fxAdd(f, newFacFx()); fxBuff(f);
   O._fx = f; O._fxK = key; return f;
 }
-function opsTouch() { if (G.ops) { G.ops.ver = (G.ops.ver || 0) + 1; G.ops._fx = null; } }
+function opsTouch() { if (G.ops) { G.ops.ver = (G.ops.ver || 0) + 1; G.ops._fx = null; G.ops._sx = null; } }
 
 /* ---------- 毎週・毎年の処理 ---------- */
 function opsInit() {
@@ -4998,7 +5134,7 @@ function opsEnsure() {
   for (const k in OPS) if (O.plan[k] == null || !OPS[k].lv[O.plan[k]]) O.plan[k] = OPS_STD;
   O.eq = O.eq || {}; O.care = O.care || []; O.ev = O.ev || { last: {}, log: [] }; O.ev.last = O.ev.last || {}; O.ev.log = O.ev.log || []; O.buff = O.buff || [];
   O.road = O.road || { cur: 0, std: 0, loc: null, costW: 0 }; O.road.y = O.road.y || opsYearBlank();
-  for (const k in O.eq) if (!EQUIP[k]) delete O.eq[k];
+  for (const k in O.eq) { if (!EQUIP[k]) delete O.eq[k]; else if (!O.eq[k].n) O.eq[k].n = 1; }
   for (const k in TEAM_FAC) if (!G.tfac[k]) G.tfac[k] = { lv: 0, cond: 100 };
   // これまでのセーブを読み込んだとき：新しい画面の案内
   if (fresh && G.user) notify('biz', '「チーム運営」が加わりました。遠征の手配・医療・食事・2軍の環境などにかけるお金を決められます（いまはすべて標準です）', { go: 'ops' });
@@ -5016,7 +5152,7 @@ function opsWeekly() {
   const O = G.ops; if (!O) return;
   for (const k in O.eq) {
     const e = O.eq[k]; e.age = (e.age || 0) + 1;
-    if (!e.old && eqAgeY(e) > EQUIP[k].life) { e.old = true; opsTouch(); notify('biz', `${EQUIP[k].n}が耐用年数を過ぎ、効き目が落ちはじめました。チーム運営の「機器」から新しくできます`, { go: 'ops' }); }
+    if (!e.old && eqAgeY(e) > EQUIP[k].life) { e.old = true; opsTouch(); notify('biz', `${EQUIP[k].n}（${eqFacName(k)}）が耐用年数を過ぎ、効き目が落ちはじめました。球場・設備から新しくできます`, { go: 'stadium' }); }
   }
   if (O.buff.length) { for (const b of O.buff) b.wk--; const n = O.buff.length; O.buff = O.buff.filter(b => b.wk > 0); if (O.buff.length !== n) opsTouch(); }
   const n0 = O.care.length; O.care = O.care.filter(id => { const p = P_(id); return p && p.team === G.user.tid; }); if (O.care.length !== n0) opsTouch();
@@ -5033,10 +5169,13 @@ function opsYearStd() { return { plan: opsStdYear(), travel: seasonTravelCost({ 
 function opsPreset(kind) {
   opsEnsure(); const lv = kind === 'min' ? 0 : kind === 'max' || kind === 'plan' ? 3 : OPS_STD;
   if (kind === 'travel') { G.ops.plan.tr = 3; G.ops.plan.ht = 3; G.ops.plan.sc = 2; opsTouch(); return; }
-  if (kind.startsWith('eq:')) { const g = kind.slice(3); for (const k of eqList()) if (EQUIP[k].g === g || k === g) G.ops.eq[k] = { age: 0, farm: !!EQUIP[k].farm, y: G.year }; opsTouch(); return; }
+  const own = k => { G.ops.eq[k] = { age: 0, farm: !!EQUIP[k].farm, y: G.year, n: EQUIP[k].max || 1 }; };
+  if (kind.startsWith('eq:')) { const g = kind.slice(3); for (const k of eqList()) if (EQUIP[k].f === g || EQUIP[k].f === 't:' + g || EQUIP[k].f === 's:' + g || k === g) own(k); opsTouch(); return; }
   if (kind.startsWith('pl:')) { const k = kind.slice(3); G.ops.plan[k] = OPS[k].lv.length - 1; opsTouch(); return; }
   for (const k in OPS) G.ops.plan[k] = Math.min(lv, OPS[k].lv.length - 1);
-  if (kind === 'max' || kind === 'eq') for (const k of eqList()) { G.ops.eq[k] = { age: 0, farm: !!EQUIP[k].farm, y: G.year }; }
+  if (kind === 'max' || kind === 'eq') for (const k of eqList()) if (!EQUIP[k].f.startsWith('s:') || kind === 'max') own(k);
+  if (kind === 'stad') for (const k of eqList()) if (EQUIP[k].f.startsWith('s:')) own(k);
+  if (kind === 'eqold') for (const k of ['radar', 'pmach', 'vr', 'swing', 'hscam', 'mocap', 'force', 'hypox', 'wear', 'cryo', 'hyper', 'pool', 'sleep', 'lounge', 'family', 'bus', 'plane']) if (eqList().includes(k)) own(k);
   opsTouch();
 }
 
@@ -6086,7 +6225,7 @@ function growCtx(tid) {
     if (t >= 4 && t <= 7 && G.camp) {
       const site = CAMP_SITES[G.camp.site], th = CAMP_THEMES[G.camp.theme], it = CAMP_INT[G.camp.int];
       ctx.camp = { site, th, it, guest: G.camp.guest };
-      ctx.mult *= site.grow * it.grow * (G.camp.guest ? 1.06 : 1) * (1 + facMult('team', 'spring') * 0.025);
+      ctx.mult *= site.grow * it.grow * (G.camp.guest ? 1.06 : 1) * (1 + facMult('team', 'spring') * 0.025) * (ctx.ox ? ctx.ox.camp : 1);
     }
     if ((t === 41 || t === 42) && G.fallCamp && G.fallCamp.on) ctx.fall = G.fallCamp.theme;
   } else {
@@ -6117,7 +6256,7 @@ function growPlayer(p, ctx) {
   const dorm = age <= 23 ? (ctx.fDorm || 1) : 1;
   // チーム運営（2軍の環境・育成アカデミー・機器）の効果。自球団だけ
   const ox = ctx.ox;
-  const oxF = ox ? (p.lv === 1 ? 1 : ox.farm * (p.lv === 3 ? ox.f3 : 1)) * (age <= 20 ? ox.y20 : 1) : 1;
+  const oxF = ox ? (p.lv === 1 ? 1 : ox.farm * (p.lv === 3 ? ox.f3 : 1)) * (age <= 20 ? ox.y20 : 1) * (age <= 23 ? ox.y23 : 1) : 1;
   const kxm = ox ? (p.lv === 1 ? ox.kx : ox.kxF) : null;
   let gain = 0;
   for (const k of keys) {
@@ -6199,7 +6338,7 @@ function weeklyMorale(weekRes) {
       if (p.age <= 23) tg += dorm;
       if (p.ren && p.ren.st === 'hold') tg -= 10;
       if (p.postY === G.year && p.postRef) tg -= 20;
-      if (ox) { tg += ox.mor + (p.lv === 1 ? htM - rd * ROAD_FX.mor : ox.morF); if (careHas(p.id)) tg += CARE_FX.mor; }
+      if (ox) { tg += ox.mor + (p.lv === 1 ? htM - rd * ROAD_FX.mor : ox.morF) + (p.age <= 23 ? ox.morY : 0); if (careHas(p.id)) tg += CARE_FX.mor; }
       const sp = p.per === 'mypace' ? 0.07 : p.per === 'shy' ? 0.25 : 0.14;
       p.mor = clamp(p.mor + (tg - p.mor) * sp + rn(0, 1.5), 5, 100);
       // 調子
@@ -6224,7 +6363,7 @@ function injMult(p) {
     m *= 1 - (coach('cond') - 50) * 0.004;
     m *= TRAIN_INT[G.user.train].inj;
     if (G.camp && G.camp.theme === 'stamina' && G.camp.done) m *= 0.85;
-    const t = curTurn(); if (t >= 4 && t <= 7 && G.camp) m *= CAMP_SITES[G.camp.site].inj * CAMP_INT[G.camp.int].inj * (1 - facMult('team', 'spring') * 0.03);
+    const t = curTurn(); if (t >= 4 && t <= 7 && G.camp) m *= CAMP_SITES[G.camp.site].inj * CAMP_INT[G.camp.int].inj * (1 - facMult('team', 'spring') * 0.03) * (G.ops ? opsFx().campInj : 1);
     if (G.ops) {
       const ox = opsFx();
       m *= ox.inj * (isP(p) ? ox.injP : 1) * (p.lv !== 1 ? ox.injF : 1);
@@ -10925,7 +11064,7 @@ function facRow(kind, key) {
   return `<tr><td><b>${d.n}</b><div class="small muted">${d.d}</div></td><td class="num">Lv${f.lv}<span class="faint">/${d.max}</span></td>
     <td style="min-width:110px">${f.lv ? `${bar(f.cond, 100, f.cond >= 70 ? 'ball' : f.cond >= 50 ? 'strike' : 'out')}<span class="small faint">状態 ${Math.round(f.cond)}%</span>` : '<span class="faint small">未整備</span>'}</td>
     <td>${b ? `<span class="tag lamp">工事中 残り${b.wk}週</span>` : f.lv >= d.max ? '<span class="tag b">最大</span>' : `<button class="btn xs pri" data-a="facUp" data-k="${kind}" data-key="${key}" ${c.ok ? '' : 'disabled title="' + esc(c.why) + '"'}>Lv${f.lv + 1}へ ${fmtOku(d.cost[f.lv])}・${d.wk[f.lv]}週</button>${!c.ok && c.why !== '資金が足りません' ? `<div class="small faint">${esc(c.why)}</div>` : ''}`}</td>
-    <td>${f.lv && f.cond < 95 ? `<button class="btn xs" data-a="facRen" data-k="${kind}" data-key="${key}" ${G.fin.cash >= rc ? '' : 'disabled'}>改修 ${fmtOku(rc)}</button>` : ''}</td></tr>`;
+    <td>${f.lv && f.cond < 95 ? `<button class="btn xs" data-a="facRen" data-k="${kind}" data-key="${key}" ${G.fin.cash >= rc ? '' : 'disabled'}>改修 ${fmtOku(rc)}</button>` : ''}</td>${facEqCell(kind, key)}</tr>`;
 }
 SCREENS.stadium = () => {
   const tab = getTab('stadium', 'stad');
@@ -10933,8 +11072,10 @@ SCREENS.stadium = () => {
   const tb = tabs('stadium', [['stad', '本拠地球場'], ['team', 'チーム施設'], ['new', '球場の買収・新球場']], tab);
   const head = `${art(S.dome ? 'dome' : 'stadium', { h1: true, kicker: '球場・設備', title: esc(stadiumName()), sub: `${comma(capOf(T.id))}人・${S.dome ? 'ドーム' : '屋外'}・${S.owned ? '球団が保有' : '借りている球場'}` })}<div class="panel" style="margin-bottom:16px">${tiles([['本拠地', esc(stadiumName()), S.dome ? 'ドーム' : '屋外'], ['収容人数', comma(capOf(T.id)) + '人', S.fac.seats.lv ? `増設Lv${S.fac.seats.lv}` : ''], ['観戦満足度', Math.round(stadSatisfaction()), '設備・状態・築年数で決まる'], ['所有', S.owned ? '球団所有' : '賃借', S.owned ? '使用料なし' : `使用料 ${fmtOku(S.rent)}／年`], ['築年数', (S.age || 0) + '年']])}</div>`;
   let body = '';
-  if (tab === 'stad') body = panel('球場の設備', `<div class="tw"><table class="t"><thead><tr><th>設備</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th></tr></thead><tbody>${Object.keys(STAD_FAC).map(k => facRow('stad', k)).join('')}</tbody></table></div>`, { flush: true }) + '<p class="small muted">設備は少しずつ傷み、状態が下がると効果が落ちます。スタンド増設とフィールド整備はオフシーズン（10月〜2月）だけ着工できます。</p>';
-  else if (tab === 'team') body = panel('チーム施設', `<div class="tw"><table class="t"><thead><tr><th>施設</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th></tr></thead><tbody>${Object.keys(TEAM_FAC).map(k => facRow('team', k)).join('')}</tbody></table></div>`, { flush: true }) + '<p class="small muted">施設の効果は「チーム運営」の効果のまとめで確かめられます。練習の機器や、医療・食事・遠征の体制もそこで決められます。 <button class="btn xs" data-a="go" data-v="ops">チーム運営</button></p>';
+  if (tab === 'stad') body = panel('球場の施設', `<div class="tw"><table class="t"><thead><tr><th>施設</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th><th>設備</th></tr></thead><tbody>${Object.keys(STAD_FAC).map(k => facRow('stad', k)).join('')}</tbody></table></div>`, { flush: true }) + '<p class="small muted">施設は少しずつ傷み、状態が下がると効果が落ちます。スタンド増設とフィールド整備はオフシーズン（10月〜2月）だけ着工できます。「設備」を押すと、その施設に置く設備を細かく選べます。</p>' +
+    `<div class="grid g-fac"><div id="faceq">${facEqPanel('stad', facSelKey('stad'))}</div><div>${stadFxPanel()}</div></div>`;
+  else if (tab === 'team') body = panel('チーム施設', `<div class="tw"><table class="t"><thead><tr><th>施設</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th><th>設備</th></tr></thead><tbody>${Object.keys(TEAM_FAC).map(k => facRow('team', k)).join('')}</tbody></table></div>`, { flush: true }) + '<p class="small muted">「設備」を押すと、その施設に置く練習の機器や医療機器などを細かく選べます。施設と設備の効果は「チーム運営」の効果のまとめで確かめられます。 <button class="btn xs" data-a="go" data-v="ops">チーム運営</button></p>' +
+    `<div id="faceq">${facEqPanel('team', facSelKey('team'))}</div>`;
   else {
     const P = G.project;
     const ns = UI.f.ns || (UI.f.ns = { type: 'roof', cap: 38000 });
@@ -11298,11 +11439,13 @@ const FX_ROWS = [
   { k: 'farm', l: '2軍の成長', t: 'mul', g: 1 },
   { k: 'f3', l: '育成選手の成長', t: 'mul', g: 1 },
   { k: 'y23', l: '23歳以下の成長', t: 'mul', g: 1 },
+  { k: 'camp', l: 'キャンプでの成長', t: 'mul', g: 1 },
   { k: 'y20', l: '20歳以下の成長', t: 'mul', g: 1 },
   { k: 'decl', l: 'ベテランの衰え', s: '衰え', t: 'mul', g: -1 },
   { k: 'inj', l: '故障のしやすさ', s: '故障', t: 'mul', g: -1 },
   { k: 'injP', l: '投手の故障', t: 'mul', g: -1 },
   { k: 'injF', l: '2軍の故障', t: 'mul', g: -1 },
+  { k: 'campInj', l: 'キャンプでの故障', t: 'mul', g: -1 },
   { k: 'rec', l: '故障の治る速さ', s: '治る速さ', t: 'pct', g: 1 },
   { k: 'fat', l: '野手の疲れの抜け（週）', s: '疲れの抜け', t: 'add', g: 1 },
   { k: 'formUp', l: '調子の上向きやすさ', s: '調子の上向き', t: 'pp', g: 1 },
@@ -11310,6 +11453,7 @@ const FX_ROWS = [
   { k: 'vol', l: '調子の波', t: 'mul', g: -1 },
   { k: 'mor', l: 'やる気', t: 'add', g: 1 },
   { k: 'morF', l: '2軍のやる気', t: 'add', g: 1 },
+  { k: 'morY', l: '若手（23歳以下）のやる気', s: '若手のやる気', t: 'add', g: 1 },
   { k: 'adapt', l: '海外選手のなじみ', s: '海外選手のなじみ', t: 'mul', g: 1 },
   { k: 'tac', l: '采配（試合での能力の上乗せ）', s: '采配', t: 'add', g: 1 },
   { k: 'road', l: '遠征の疲れ', t: 'mul', g: -1 }
@@ -11377,9 +11521,9 @@ SCREENS.ops = () => {
   const tot = yc.plan + yc.equip + yc.care + yc.travel, std = ys.plan + ys.travel;
   const rr = seasonRoadRatio();
   const nEq = Object.keys(G.ops.eq).length;
-  const head = `<h1 class="h1">チーム運営</h1><p class="lead">選手が力を出せる環境にお金をかけます。遠征の手配、医療・体づくり・食事、暮らしの支え、2軍と分析部門、練習の機器、球団の行事。標準より手厚くすれば成長・調子・故障に効き、削れば費用は浮きますが選手に響きます。</p>
-  <div class="panel" style="margin-bottom:16px">${tiles([['運営費（年間の見込み）', fmtOku(tot), '遠征費・機器の保守・個別ケアを含む'], ['標準との差', costDiff(tot - std), `標準なら${fmtOku(std)}`], ['遠征の疲れ', pctTxt(rr), '標準の手配と比べた今季の見込み'], ['機器', nEq + '台', nEq ? `保守費 年${fmtOku(yc.equip)}` : 'まだありません'], ['個別ケア', G.ops.care.length + '人', `最大${CARE_MAX}人`]])}</div>
-  ${tabs('ops', [['plan', '運営プラン'], ['equip', '機器', nEq || null], ['event', '球団行事'], ['care', '個別ケア', G.ops.care.length || null], ['fx', '効果のまとめ']], tab)}`;
+  const head = `<h1 class="h1">チーム運営</h1><p class="lead">選手が力を出せる環境にお金をかけます。遠征の手配、医療・体づくり・食事、暮らしの支え、2軍と分析部門、施設の設備、球団の行事。標準より手厚くすれば成長・調子・故障に効き、削れば費用は浮きますが選手に響きます。</p>
+  <div class="panel" style="margin-bottom:16px">${tiles([['運営費（年間の見込み）', fmtOku(tot), '遠征費・設備の保守・個別ケアを含む'], ['標準との差', costDiff(tot - std), `標準なら${fmtOku(std)}`], ['遠征の疲れ', pctTxt(rr), '標準の手配と比べた今季の見込み'], ['設備', nEq + '種類', nEq ? `保守費 年${fmtOku(yc.equip)}` : 'まだありません'], ['個別ケア', G.ops.care.length + '人', `最大${CARE_MAX}人`]])}</div>
+  ${tabs('ops', [['plan', '運営プラン'], ['equip', '設備', nEq || null], ['event', '球団行事'], ['care', '個別ケア', G.ops.care.length || null], ['fx', '効果のまとめ']], tab)}`;
   let body;
   if (tab === 'equip') body = opsEquipView();
   else if (tab === 'event') body = opsEventView();
@@ -11435,40 +11579,98 @@ function opsPlanView() {
 }
 ACT.opsSet = el => { const k = el.dataset.k, v = +el.dataset.v; if (G.ops.plan[k] === v) return; opsSet(k, v); toast(`${OPS[k].n}を「${lgPick(OPS[k].lv[v].n)}」にしました`, 'good'); render(); };
 
-/* ---------- 機器 ---------- */
+/* ---------- 施設の設備（機器） ---------- */
+/* 球場・観客への効果の見せ方 */
+const SX_ROWS = [
+  { k: 'sat', l: '観戦満足度', t: 'add', g: 1 }, { k: 'att', l: '観客の集まり', t: 'pct', g: 1 }, { k: 'food', l: '飲食の客単価', t: 'pct', g: 1 },
+  { k: 'goods', l: 'グッズの客単価', t: 'pct', g: 1 }, { k: 'pre', l: 'プレミアム席の単価', t: 'pct', g: 1 }, { k: 'promo', l: '球場イベントの集客', t: 'pct', g: 1 },
+  { k: 'rain', l: '雨天中止', t: 'pct', g: -1, neg: true }, { k: 'farmRev', l: '2軍戦の収入', t: 'pct', g: 1 }
+];
+function sxShort(sx, html) {
+  if (!sx) return [];
+  return SX_ROWS.filter(r => sx[r.k]).map(r => { const d = r.neg ? -sx[r.k] : sx[r.k]; return html ? `${r.l}<b class="${d * r.g > 0 ? 'pos' : 'neg'}">${fxNum(r, d)}</b>` : `${r.l}${fxNum(r, d)}`; });
+}
+/* 面数・台数を増やした設備の、いまの合計の効果 */
+function scaleDef(def, sc) {
+  if (!def || sc === 1) return def; const o = {};
+  for (const k in def) {
+    const v = def[k];
+    if (k === 'kx' || k === 'kxA') { o[k] = {}; for (const a in v) o[k][a] = 1 + (v[a] - 1) * sc; }
+    else if (FX_MUL.includes(k)) o[k] = 1 + (v - 1) * sc; else o[k] = v * sc;
+  }
+  return o;
+}
 function eqRow(k) {
-  const d = EQUIP[k]; const e = G.ops.eq[k];
-  const fx = fxShort(d.fx, true); if (d.road) fx.push(d.road);
-  let st = '<span class="tag">未導入</span>';
+  const d = EQUIP[k]; const e = G.ops.eq[k]; const n = eqUnits(k);
+  const sc = d.max && n > 1 ? UNIT_SCALE[Math.min(n, UNIT_SCALE.length) - 1] : 1;
+  const fx = fxShort(scaleDef(d.fx, sc), true).concat(sxShort(scaleDef(d.sx, sc), true)); if (d.road) fx.push(d.road);
+  if (sc > 1) fx.unshift(`<span class="faint">${n}${d.unit}の合計</span>`);
+  let st;
   if (e) {
     const yrs = Math.floor(eqAgeY(e)) + 1; const ef = eqEff(k);
-    st = `<span class="tag b">導入済み・${yrs}年目</span>${e.farm ? ' <span class="tag">2軍にも設置</span>' : ''}${ef < 1 ? ` <span class="tag o">効き目${Math.round(ef * 100)}%</span>` : ''}`;
-  }
+    st = `<span class="tag b">導入済み${d.max ? `・${n}${d.unit}` : ''}・${yrs}年目</span>${e.farm ? ' <span class="tag">2軍にも設置</span>' : ''}${ef < 1 ? ` <span class="tag o">効き目${Math.round(ef * 100)}%</span>` : ''}`;
+  } else st = eqFacOk(k) ? '<span class="tag">未導入</span>' : `<span class="tag s">施設Lv${d.req}から</span>`;
+  const btn = (mode, label, cls) => { const c = eqCan(k, mode); return `<button class="btn sm ${cls || ''}" data-a="eqBuy" data-k="${k}" data-m="${mode}" ${c.ok ? '' : `disabled title="${esc(c.why)}"`}>${label} ${fmtOku(c.cost != null ? c.cost : 0)}</button>`; };
   let acts = '';
   if (!e) {
-    const c1 = eqCan(k, false);
-    acts += `<button class="btn sm pri" data-a="eqBuy" data-k="${k}" ${c1.ok ? '' : `disabled title="${esc(c1.why)}"`}>${d.farm ? '1軍に導入' : '導入する'} ${fmtOku(eqPrice(k))}</button>`;
-    if (d.farm) { const c2 = eqCan(k, true); acts += `<button class="btn sm" data-a="eqBuy" data-k="${k}" data-farm="1" ${c2.ok ? '' : `disabled title="${esc(c2.why)}"`}>1軍と2軍に導入 ${fmtOku(eqPrice(k) + eqPrice(k, true))}</button>`; }
+    const lock = !eqFacOk(k);
+    acts += btn('new', d.farm ? '1軍に導入' : '導入する', 'pri');
+    if (d.farm) acts += btn('newfarm', '1軍と2軍に導入');
+    if (lock) acts += `<div class="small warn" style="width:100%;text-align:right">${esc(eqFacName(k))}をLv${d.req}にすると置けます</div>`;
   } else {
-    if (d.farm && !e.farm) { const c2 = eqCan(k, true); acts += `<button class="btn sm" data-a="eqBuy" data-k="${k}" data-farm="1" ${c2.ok ? '' : `disabled title="${esc(c2.why)}"`}>2軍にも置く ${fmtOku(eqPrice(k, true))}</button>`; }
+    if (d.farm && !e.farm) acts += btn('farm', '2軍にも置く');
+    if (d.max && n < d.max) acts += btn('unit', `もう1${d.unit}増やす`);
     if (eqAgeY(e) >= 2) acts += `<button class="btn sm" data-a="eqRenew" data-k="${k}" ${G.fin.cash >= eqRenewCost(k) ? '' : 'disabled'}>新しくする ${fmtOku(eqRenewCost(k))}</button>`;
     acts += `<button class="btn sm danger" data-a="eqSellAsk" data-k="${k}">手放す</button>`;
   }
-  return `<div class="eqrow"><div class="eqmain"><div><b>${d.n}</b> ${st}${d.farm && !(e && e.farm) ? ' <span class="tag faint">2軍にも置ける</span>' : ''}</div><div class="small muted">${esc(d.d)}</div>
-    <div class="eqfx small">${fx.join('・')}</div>
-    <div class="eqmeta"><span>価格 ${fmtOku(eqPrice(k))}</span><span>保守 年${fmtOku(eqUpkeep(k, e && e.farm))}</span><span>耐用 ${d.life}年</span></div></div>
+  const unitNote = d.max ? `・${d.max}${d.unit}まで（増やすたびに値段が25%上がり、効き目は少しずつ小さくなる）` : '';
+  return `<div class="eqrow${e ? ' own' : ''}"><div class="eqmain"><div><b>${d.n}</b> ${st}${d.farm && !(e && e.farm) ? ' <span class="tag">2軍にも置ける</span>' : ''}</div><div class="small muted">${esc(d.d)}</div>
+    ${fx.length ? `<div class="eqfx small">${fx.join('・')}</div>` : ''}
+    <div class="eqmeta"><span>価格 ${fmtOku(eqBase(k))}${d.max ? '（1つめ）' : ''}</span><span>保守 年${fmtOku(eqUpkeep(k, e && e.farm, Math.max(1, n)))}</span><span>耐用 ${d.life}年</span>${unitNote ? `<span class="faint">${unitNote.slice(1)}</span>` : ''}</div></div>
     <div class="eqacts">${acts}</div></div>`;
 }
-function opsEquipView() {
-  const list = eqList();
-  return `<p class="small muted" style="margin:0 0 12px">練習の機器は、1軍に置くと1軍の選手が伸び、2軍にも置けば2軍の選手も伸びます（2軍の分は6割の値段）。代金は設備投資として払い、保守費は毎週に分けて払います。耐用年数を過ぎると効き目が1年ごとに2割ずつ落ちるので、新しくするか（購入時の7割の費用）手放しましょう。</p>` +
-    EQUIP_GROUPS.map(([g, n]) => { const ks = list.filter(k => EQUIP[k].g === g); return ks.length ? panel(n, ks.map(eqRow).join(''), { flush: true, cls: 'opsgrp' }) : ''; }).join('');
+/* ひとつの施設の設備一覧 */
+function facEqPanel(kind, key) {
+  const ks = facEqKeys(kind, key); if (!ks.length) return '';
+  const d = facDef(kind, key); const f = facObj(kind, key);
+  const own = ks.filter(k => G.ops.eq[k]).length;
+  const nx = ks.filter(k => !G.ops.eq[k] && !eqFacOk(k)).map(k => EQUIP[k].req);
+  const hint = nx.length ? `<p class="small muted eqhint">施設をLv${Math.min(...nx)}以上にすると、置ける設備が増えます。</p>` : '';
+  return panel(`${esc(d.n)}の設備 <span class="small faint">${own}/${ks.length}</span>`, hint + ks.map(eqRow).join(''), { flush: true, act: `<span class="small muted">施設 Lv${f.lv}${f.lv ? `・状態${Math.round(f.cond)}%` : '（未整備）'}</span>` });
 }
-ACT.eqBuy = el => { const r = eqBuy(el.dataset.k, el.dataset.farm === '1'); if (r.ok) toast(`${EQUIP[el.dataset.k].n}を導入しました`, 'good'); else toast(r.why, 'bad'); render(); };
+/* 施設の一覧から設備を見る施設を選ぶ */
+function facSelKey(kind) {
+  const list = Object.keys(kind === 'stad' ? STAD_FAC : TEAM_FAC).filter(k => facEqKeys(kind, k).length);
+  const cur = (UI.sel.fac || {})[kind];
+  return list.includes(cur) ? cur : list[0];
+}
+function facEqCell(kind, key) {
+  const ks = facEqKeys(kind, key); if (!ks.length) return '<td></td>';
+  const own = ks.filter(k => G.ops.eq[k]).length; const on = facSelKey(kind) === key;
+  return `<td><button class="btn xs ${on ? 'on' : ''}" data-a="facSel" data-k="${kind}" data-key="${key}" aria-pressed="${on}">設備 ${own}/${ks.length}</button></td>`;
+}
+ACT.facSel = el => { UI.sel.fac = UI.sel.fac || {}; UI.sel.fac[el.dataset.k] = el.dataset.key; render(); const p = document.getElementById('faceq'); if (p && p.scrollIntoView && window.innerWidth < 860) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+/* 球場の設備による効果のまとめ */
+function stadFxPanel() {
+  const sx = stadFx(); const rows = SX_ROWS.filter(r => sx[r.k]).map(r => { const d = r.neg ? -sx[r.k] : sx[r.k]; return `<tr><td>${r.l}</td><td class="num">${fxCell(r, d)}</td></tr>`; }).join('');
+  return panel('設備による球場の効果', rows ? `<table class="t compact"><tbody>${rows}</tbody></table>` : '<div class="empty">まだ設備を置いていません。施設を選んで設備を導入すると、満足度や売上が伸びます。</div>', { flush: !!rows });
+}
+function opsEquipView() {
+  const facs = Object.keys(TEAM_FAC).filter(k => facEqKeys('team', k).length);
+  const mv = eqList().filter(k => EQUIP[k].f === 'move');
+  let sel = UI.sel.opsFac; if (sel !== 'move' && !facs.includes(sel)) sel = facs[0];
+  const cnt = ks => { const o = ks.filter(x => G.ops.eq[x]).length; return o ? ` <span class="cnt">${o}</span>` : ''; };
+  const chips = facs.map(k => [k, TEAM_FAC[k].n + cnt(facEqKeys('team', k))]).concat(mv.length ? [['move', '移動' + cnt(mv)]] : []);
+  const body = sel === 'move' ? panel('移動の設備', mv.map(eqRow).join(''), { flush: true }) : facEqPanel('team', sel);
+  return `<p class="small muted" style="margin:0 0 10px">設備は施設ごとに置きます。施設のレベルが上がるほど置ける設備が増えます。練習の機器は、1軍に置くと1軍の選手が伸び、2軍にも置けば2軍の選手も伸びます。代金は設備投資として払い、保守費は毎週に分けて払います。耐用年数を過ぎると効き目が1年ごとに2割ずつ落ちるので、新しくする（購入時の7割の費用）か手放しましょう。球場の設備（観客向け）は「球場・設備」から置けます。</p>
+    <div class="facchips">${seg('opsFac', chips, sel)}</div><div id="faceq">${body}</div>`;
+}
+ACT.opsFac = el => { UI.sel.opsFac = el.dataset.v; render(); };
+ACT.eqBuy = el => { const r = eqBuy(el.dataset.k, el.dataset.m || 'new'); if (r.ok) toast(r.msg, 'good'); else toast(r.why, 'bad'); render(); };
 ACT.eqRenew = el => { if (eqRenew(el.dataset.k)) toast(`${EQUIP[el.dataset.k].n}を新しくしました`, 'good'); else toast('資金が足りません', 'bad'); render(); };
 ACT.eqSellAsk = el => openModal('eqSell', { k: el.dataset.k });
 ACT.eqSell = el => { const k = el.dataset.k; eqSell(k); UI.modal = null; toast(`${EQUIP[k].n}を手放しました`); render(); };
-MODALS.eqSell = ({ k }) => ({ title: `${EQUIP[k].n}を手放しますか`, size: 'narrow', body: `<p>保守費（年${fmtOku(eqUpkeep(k, G.ops.eq[k] && G.ops.eq[k].farm))}）はかからなくなりますが、代金は戻りません。もう一度使うには買い直しが必要です。</p>`,
+MODALS.eqSell = ({ k }) => ({ title: `${EQUIP[k].n}を手放しますか`, size: 'narrow', body: `<p>保守費（年${fmtOku(eqUpkeep(k, G.ops.eq[k] && G.ops.eq[k].farm, Math.max(1, eqUnits(k))))}）はかからなくなりますが、代金は戻りません。もう一度使うには買い直しが必要です。</p>`,
   foot: `<button class="btn" data-a="closeModal">やめる</button><button class="btn danger" data-a="eqSell" data-k="${k}">手放す</button>` });
 
 /* ---------- 球団行事 ---------- */
@@ -11505,7 +11707,7 @@ ACT.careDel = el => { careDel(+el.dataset.id); toast('個別ケアの担当を�
 
 /* ---------- 効果のまとめ ---------- */
 function opsFxView() {
-  const cols = [['運営プラン', fxPlan(fxBlank())], ['機器', fxEquip(fxBlank())], ['施設', facFxAll()], ['行事', fxBuff(fxBlank())]];
+  const cols = [['運営プラン', fxPlan(fxBlank())], ['設備', fxEquip(fxBlank())], ['施設', facFxAll()], ['行事', fxBuff(fxBlank())]];
   const total = fxBlank(); for (const [, f] of cols) { fxAdd(total, f); }
   const rows = FX_ROWS.filter(r => r.k !== 'road').map(r => {
     const ds = cols.map(([, f]) => fxDelta(r, f)); const td = fxDelta(r, total);
@@ -11513,12 +11715,12 @@ function opsFxView() {
     return `<tr><td>${r.l}</td>${ds.map(d => `<td class="num">${fxCell(r, d)}</td>`).join('')}<td class="num"><b>${fxCell(r, td)}</b></td></tr>`;
   }).join('');
   const yc = opsYearCost(), ys = opsYearStd();
-  const cr = [['運営プラン（遠征を除く）', yc.plan, ys.plan], ['遠征費（今季の見込み）', yc.travel, ys.travel], ['機器の保守', yc.equip, 0], ['個別ケア', yc.care, 0]];
+  const cr = [['運営プラン（遠征を除く）', yc.plan, ys.plan], ['遠征費（今季の見込み）', yc.travel, ys.travel], ['設備の保守', yc.equip, 0], ['個別ケア', yc.care, 0]];
   const rr = seasonRoadRatio();
   return `<div class="grid g2">${panel('いまの効果', rows ? `<div class="tw"><table class="t compact fxm"><thead><tr><th></th>${cols.map(c => `<th class="num">${c[0]}</th>`).join('')}<th class="num">合計</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">すべて標準です</div>', { flush: true })}
     <div class="stack">${panel('遠征', `<dl class="kv"><dt>遠征の疲れ（今季の見込み）</dt><dd>${pctTxt(rr)}</dd><dt>今季の遠征</dt><dd class="small">${tripStr(seasonTrips(G.user.tid))}</dd></dl><p class="small muted" style="margin-bottom:0">疲れが標準より少ないと、シーズン中の1軍の故障が減り、調子とやる気が上向きます。多いとその逆です。遠い街への遠征が多い球団ほど、手配の差が大きく出ます。</p>`)}
     ${panel('費用', `<div class="tw"><table class="t compact"><thead><tr><th></th><th class="num">いま</th><th class="num">標準</th><th class="num">差</th></tr></thead><tbody>${cr.map(([l, a, b]) => `<tr><td>${l}</td><td class="num">${fmtOku(a)}</td><td class="num">${fmtOku(b)}</td><td class="num">${costDiff(a - b)}</td></tr>`).join('')}</tbody></table></div>`, { flush: true })}</div></div>
-    <p class="small muted">「施設」はチーム施設（トレーニング施設・メディカルセンター・クラブハウスなど）のレベルと状態による効果です。運営プランと行事は標準と比べた差、機器と施設は持っていない場合と比べた差です。個別ケアの効果は担当の選手だけにかかります。</p>`;
+    <p class="small muted">「施設」はチーム施設（トレーニング施設・メディカルセンター・クラブハウスなど）のレベルと状態による効果です。運営プランと行事は標準と比べた差、設備と施設は持っていない場合と比べた差です。個別ケアの効果は担当の選手だけにかかります。</p>`;
 }
 
 /* =========================================================
@@ -11690,7 +11892,7 @@ MODALS.help = () => LG.mlb ? helpMLB() : ({
     <li>若い投手は年が明けるときに新しい球種を覚えることがあります。個性や球種は「選手の編集」でも変えられます。</li></ul>
     <h4>チーム運営</h4><ul class="small"><li>「チーム運営」で、遠征の移動手段・宿泊・日程、メディカル体制、体づくり、食事・栄養、メンタル、生活と家族の支援、2軍の環境、分析部門にかけるお金を段階で決められます。標準なら今までどおり。手厚くすると成長・調子・やる気・故障に効き、削ると費用が浮くかわりに選手に響きます。</li>
     <li>遠征費は日程どおりの移動距離と宿泊数で決まります（そのため標準の手配でも、本拠地の場所によって以前より少し増えたり減ったりします）。遠い街への遠征が多い球団ほど費用も疲れもかさみ、手配の差が大きく出ます。</li>
-    <li>弾道測定器・変化球マシン・動作解析システム・リハビリプール・睡眠ルームなどの機器を買えます。耐用年数を過ぎると効き目が落ちます。2軍にも置けば2軍の選手も伸びます。</li>
+    <li>施設ごとに設備を置けます（80種類以上）。「球場・設備」で施設の「設備」を押すと選べます。トレーニング施設のウエイト場や室内トラック、室内練習場の打撃ケージ（面数を増やせる）、ブルペンのマウンドや回転数の計測器、メディカルセンターのMRIや理学療法ベッド（台数を増やせる）、クラブハウスの選手食堂、寮の個室化、キャンプ地の屋内ドーム、球場のリボンビジョン・クラフトビールバー・ボックス席・場内Wi-Fi・排水システムなど。施設のレベルが上がるほど置ける設備が増え、耐用年数を過ぎると効き目が落ちます。練習の機器は2軍にも置けます。</li>
     <li>決起集会・ファミリーデー・オールスター休みのリフレッシュ・ファン感謝デー・優勝旅行などの球団行事と、主力選手に専属のトレーナーと料理人をつける個別ケアもあります。チーム施設にはクラブハウス・リカバリーセンター・キャンプ地の専用施設・育成アカデミーが加わりました。</li></ul>
   </div></div>`, foot: '<button class="btn pri" data-a="closeModal">閉じる</button>'
 });
@@ -11727,7 +11929,7 @@ function helpMLB() {
     <li>若い投手は年が明けるときに新しい球種を覚えることがあります。個性や球種は「選手の編集」でも変えられます。</li></ul>
     <h4>チーム運営</h4><ul class="small"><li>「チーム運営」で、チャーター機の種類・ホテル・移動の日程、メディカル体制、体づくり、食事・栄養、メンタル、生活と家族の支援、マイナーの環境、分析部門にかけるお金を段階で決められます。標準なら今までどおり。手厚くすると成長・調子・やる気・故障に効き、削ると費用が浮くかわりに選手に響きます。</li>
     <li>遠征費は日程どおりの移動距離と宿泊数で決まります（そのため標準の手配でも、本拠地の場所によって以前より少し増えたり減ったりします）。西海岸のように移動が長く時差のある遠征が多い球団ほど疲れがかさみ、手配の差が大きく出ます。チーム専用機も買えます。</li>
-    <li>弾道測定器・変化球マシン・動作解析システム・リハビリプール・睡眠ルームなどの機器を買えます。耐用年数を過ぎると効き目が落ちます。マイナーにも置けばマイナーの選手も伸びます。</li>
+    <li>施設ごとに設備を置けます（80種類以上）。「球場・設備」で施設の「設備」を押すと選べます。トレーニング施設のウエイト場や室内トラック、室内練習場の打撃ケージ（面数を増やせる）、ブルペンのマウンドや回転数の計測器、メディカルセンターのMRIや理学療法ベッド（台数を増やせる）、クラブハウスの選手食堂、キャンプ地の屋内ドーム、球場のリボンビジョン・クラフトビールバー・ボックス席・場内Wi-Fi・排水システムなど。施設のレベルが上がるほど置ける設備が増え、耐用年数を過ぎると効き目が落ちます。練習の機器はマイナーにも置けます。</li>
     <li>ファンフェスト・ファミリーデー・ファミリートリップ・オールスター休みのリフレッシュ・優勝リングと祝賀会などの球団行事と、主力選手に専属のトレーナーと料理人をつける個別ケアもあります。チーム施設にはクラブハウス・リカバリーセンター・キャンプ地の専用施設・育成アカデミーが加わりました。</li></ul>
   </div></div>`, foot: '<button class="btn pri" data-a="closeModal">閉じる</button>' };
 }
