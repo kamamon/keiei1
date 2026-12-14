@@ -10,7 +10,8 @@ function editDraft(p) {
     id: p.id, name: p.name, num: p.num, age: p.age, thr: p.thr, bats: p.bats, pos: p.pos, pt: p.pt || 'SP',
     a: Object.assign({}, p.a), cap: Object.assign({}, p.cap), sub: Object.assign({}, p.sub || {}), sk: Object.assign({}, p.sk || {}),
     gt: p.gt, per: p.per, inj: p.inj, pop: Math.round(p.pop || 0), mor: Math.round(p.mor || 0), frn: !!p.frn, gen: !!p.gen,
-    sal: p.sal, yrs: p.yrs, svc: p.svc, school: p.pr ? p.pr.school : '', hasStats: !!((p.st && p.st.g) || (p.car && p.car.g) || (p.hist && p.hist.length)), wasP: isP(p)
+    sal: p.sal, yrs: p.yrs, svc: p.svc, school: p.pr ? p.pr.school : '', hasStats: !!((p.st && p.st.g) || (p.car && p.car.g) || (p.hist && p.hist.length)), wasP: isP(p),
+    tr: (ensureTraits(p), JSON.parse(JSON.stringify(p.tr || {})))
   };
 }
 /* 下書きの守備位置を投手⇔野手で入れ替えたときに、能力の形を作り直す */
@@ -22,6 +23,9 @@ function draftSwitchType(d, pos) {
   genAttrs(ref, clamp(cur, 20, 95), clamp(pot, 20, 99));
   for (const k of keys0) { delete d.a[k]; delete d.cap[k]; }
   d.a = ref.a; d.cap = ref.cap; d.pos = pos; d.sub = {};
+  // 投手⇔野手を入れ替えたら個性も作り直す
+  const tmp = { pos, pt: ref.pt, thr: d.thr, bats: d.bats, a: d.a, sk: {}, per: d.per, sub: {} };
+  d.tr = genTraits(tmp);
   for (const k of Object.keys(d.sk)) if (SKILLS[k] && SKILLS[k].t !== 'a') delete d.sk[k];
 }
 function editKeys(d) { return d.pos === 'P' ? PIT_KEYS : BAT_KEYS; }
@@ -89,10 +93,27 @@ function applyEdit(p, d) {
       }
     }
   }
+  applyTraitsEdit(p, d.tr);
   p._fx = null;
   G.flags.edited = (G.flags.edited || 0) + 1;
   touch();
   return { ok: true, msgs };
+}
+/* 個性（打撃・投球のスタイルと球種）を下書きから反映する */
+function applyTraitsEdit(p, t) {
+  if (!t) { p._sty = null; p._mk = null; return; }
+  const out = {};
+  if (isP(p)) {
+    for (const k of ['gb', 'ri', 'zn']) out[k] = clT(+t[k] || 0);
+    out.aa = clamp(Math.round(t.aa != null ? +t.aa : 40), -25, 75); out.ex = r2(+t.ex || 0); out.rh = r2(+t.rh || 0);
+    out.ar = normUsage((t.ar || []).filter(x => x && PITCH[x.t]).map(x => ({ t: x.t, u: clamp(+x.u || 1, 1, 100), q: r2(clamp(+x.q || 0, -2, 2.5)), s: r2(+x.s || 0), e: r2(+x.e || 0), v: r2(+x.v || 0) })));
+    if (!out.ar.length) out.ar = [{ t: 'FF', u: 100, q: 0, s: 0, e: 0, v: 0 }];
+  } else {
+    for (const k of ['la', 'pl', 'ag', 'fb', 'sw']) out[k] = clT(+t[k] || 0);
+    for (const k of ['bs', 'ev', 'sp', 'ar', 'jp']) out[k] = r2(+t[k] || 0);
+    if (t.fr != null || p.pos === 'C') { out.fr = clT(+t.fr || 0); out.pt = r2(+t.pt || 0); }
+  }
+  p.tr = out; p._sty = null; p._mk = null;
 }
 
 /* 新しい選手を作る。dest：'u2'（自球団の支配下）／'u3'（自球団の育成）／'t:球団番号'／'free'（自由契約） */

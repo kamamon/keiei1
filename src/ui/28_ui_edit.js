@@ -125,6 +125,7 @@ MODALS.pedit = ({ id }) => {
       <section class="ed-sec"><h4>サブポジション</h4>${subs}</section>
     </div><div class="ed-col">
       <section class="ed-sec"><h4>特殊能力</h4><div class="small muted" style="margin-bottom:6px">段階つき（A〜G。Dがふつう）</div>${lvSel}${chk('b', 'プラス')}${chk('r', 'マイナス')}${chk('au', '金（特別）')}</section>
+      <section class="ed-sec"><h4>個性（打撃・投球のスタイル）</h4>${traitEditor(d)}</section>
       <section class="ed-sec"><h4>育成・性格</h4>${grow}</section>
       ${con ? `<section class="ed-sec"><h4>契約</h4>${con}</section>` : ''}
     </div></div>`,
@@ -135,6 +136,36 @@ function peLive() {
   const o = $('#peOvr'), t = $('#pePot'); if (o) o.textContent = draftOvr(d); if (t) t.textContent = draftPot(d);
   for (const k of editKeys(d)) { const el = document.querySelector(`[data-gr="${k}"]`); if (el) el.innerHTML = gr(d.a[k]); }
 }
+/* 個性の編集：スタイルの軸（−2.5〜+2.5）と、投手は球種（割合と出来） */
+const TR_AXES_B = [['la', 'ゴロ', 'フライ'], ['pl', '広角', '引っ張り'], ['ag', 'じっくり', '積極的'], ['fb', '変化球', '速球'], ['sw', 'コンパクト', 'フルスイング']];
+const TR_AXES_P = [['gb', 'フライ', 'ゴロ'], ['ri', '沈む直球', 'ホップする直球'], ['zn', 'コーナー', 'ゾーン']];
+const Q_OPTS = [[-1, '並以下'], [0, '並'], [0.8, '良い'], [1.6, '一級品'], [2.3, '魔球']];
+function trAxisVal(v) { return Math.abs(v) < 0.35 ? '平均的' : (v > 0 ? '+' : '') + v.toFixed(1); }
+function traitEditor(d) {
+  const t = d.tr || (d.tr = {}); const P = d.pos === 'P';
+  const axis = ([k, lo, hi]) => `<div class="ax"><span class="axl">${lo}</span><input type="range" min="-2.5" max="2.5" step="0.1" value="${(+t[k] || 0).toFixed(1)}" data-i="peTr" data-k="${k}" aria-label="${lo}から${hi}"><span class="axr">${hi} <span class="small muted" id="peTrV_${k}">${trAxisVal(+t[k] || 0)}</span></span></div>`;
+  let h = `<div class="tre">${(P ? TR_AXES_P : TR_AXES_B).map(axis).join('')}`;
+  if (!P && d.pos === 'C') h += axis(['fr', 'フレーミング下手', 'フレーミング上手']);
+  if (P) {
+    const aa = t.aa != null ? +t.aa : 40;
+    h += `<div class="ax"><span class="axl">腕の角度</span><input type="range" min="-20" max="70" step="1" value="${aa}" data-i="peTrAa" aria-label="腕の角度"><span class="axr small" id="peTrAa">${formOf(aa)} ${aa}°</span></div></div>`;
+    const ar = t.ar || (t.ar = []);
+    const qNear = q => Q_OPTS.reduce((b, o) => Math.abs(o[0] - q) < Math.abs(b[0] - q) ? o : b, Q_OPTS[1])[0];
+    h += `<div class="small muted" style="margin-top:10px">球種（チェックで投げる・割合は合計100%になるよう自動で調整）</div><div class="ars-ed">${PITCH_ORDER.map(k => { const x = ar.find(y => y.t === k); return `<label><input type="checkbox" data-c="peArOn" data-k="${k}" ${x ? 'checked' : ''}><span><span class="pdot" style="background:${PITCH[k].c}"></span>${esc(pitchName(k))}</span>${x ? `<input class="inp num" type="number" min="1" max="100" value="${x.u}" data-c="peArU" data-k="${k}" aria-label="${esc(pitchName(k))}の割合"><select class="inp" data-c="peArQ" data-k="${k}" aria-label="${esc(pitchName(k))}の出来">${Q_OPTS.map(([v, l]) => opt(v, l, qNear(x.q))).join('')}</select>` : '<span></span><span></span>'}</label>`; }).join('')}</div>`;
+  } else h += '</div>';
+  h += `<p class="small faint" style="margin:8px 0 0">${P ? 'ゴロ型は本塁打を許しにくく三振は少なめ、ホップする直球は三振が多くフライが増え、ゾーン型は四球が少ない代わりに打たれやすくなります。' : 'フライ・引っ張り・フルスイングは本塁打が増える代わりに三振や凡打も増え、積極的なほど四球が減ります。速球型は速い投手に、変化球型は変化球の多い投手に強くなります。'}</p>`;
+  return h;
+}
+ACT.peTr = el => { const d = UI.f.pe; const v = +el.value; d.tr[el.dataset.k] = v; const s = $('#peTrV_' + el.dataset.k); if (s) s.textContent = trAxisVal(v); };
+ACT.peTrAa = el => { const d = UI.f.pe; d.tr.aa = +el.value; const s = $('#peTrAa'); if (s) s.textContent = formOf(+el.value) + ' ' + el.value + '°'; };
+ACT.peArOn = el => {
+  const d = UI.f.pe; const ar = d.tr.ar || (d.tr.ar = []); const k = el.dataset.k;
+  if (el.checked) { if (!ar.some(x => x.t === k)) ar.push({ t: k, u: 10, q: 0, s: 0, e: 0, v: 0 }); }
+  else { const i = ar.findIndex(x => x.t === k); if (i >= 0 && ar.length > 1) ar.splice(i, 1); else el.checked = true; }
+  renderModalRoot();
+};
+ACT.peArU = el => { const x = (UI.f.pe.tr.ar || []).find(y => y.t === el.dataset.k); if (x) x.u = clamp(+el.value || 1, 1, 100); };
+ACT.peArQ = el => { const x = (UI.f.pe.tr.ar || []).find(y => y.t === el.dataset.k); if (x) x.q = +el.value; };
 ACT.peTxt = el => { UI.f.pe[el.dataset.k] = el.value; };
 ACT.peNum = el => { UI.f.pe[el.dataset.k] = el.dataset.k === 'sal' ? moneyFrom(+el.value) : +el.value; };
 ACT.peAttr = el => { const d = UI.f.pe; const [lo, hi] = attrRange(el.dataset.k); d[el.dataset.w][el.dataset.k] = clamp(+el.value || lo, lo, el.dataset.w === 'cap' && el.dataset.k === 'vel' ? velCapMax() : hi); peLive(); };

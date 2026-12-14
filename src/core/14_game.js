@@ -182,7 +182,7 @@ function newGame(o) {
     for (const p of roster(t.id)) if (p.sal > fl && p.lv !== 3) p.sal = roundSal(Math.max(fl, p.sal * f));
   }
   // 能力をそろえたあとで特殊能力を決め直す（持ち味に合った能力がつくように）
-  for (const t of G.teams) for (const p of roster(t.id)) genSkills(p, 0);
+  for (const t of G.teams) for (const p of roster(t.id)) { genSkills(p, 0); genTraits(p); }
   genSchedule();
   genDraftClass();
   if (LG.mlb) G.draftOrder = mlbDraftOrder(true);
@@ -385,6 +385,7 @@ function subsidyCap() { const T = uT(); return Math.round(allowedDeficit() + (20
 function yearEnd() {
   winterLeague();
   skillYearly();
+  traitYearly();
   archiveSeason();
   luxTaxYearEnd();
   applyContractsYearEnd();
@@ -563,6 +564,8 @@ const SAVE_KEY = 'kyudan_shacho_v1_';
 function serialize() {
   return JSON.stringify({ G, RNG }, (k, v) => {
     if (k && k[0] === '_') return undefined;
+    if (k === 'tr' && v && typeof v === 'object') return packTr(v);
+    if (k === 'bt' && v && typeof v === 'object') return packBt(v);
     if (typeof v === 'number' && !Number.isInteger(v)) return Math.round(v * 100) / 100;
     return v;
   });
@@ -592,10 +595,13 @@ function migrateSave() {
   // 球速の水準をリーグに合わせる前のセーブ（メジャー版は日本より速い）
   if (!G.velV) { const dv = LG.velAdd || 0; if (dv) for (const p of all) if (isP(p) && p.a && p.a.vel != null) { p.a.vel += dv; if (p.cap && p.cap.vel != null) p.cap.vel += dv; } G.velV = 1; }
   for (const p of all) {
+    unpackTrack(p);
     if (!p.sub || !p.sx) genSubs(p);
     if (!p.sk) genSkills(p, p.gen ? 1 : 0);
     if (p.prac === undefined) p.prac = null;
+    ensureTraits(p);
   }
+  if (G.simC && !G.simC.bN) computeStyleNorm();
   if (G.town) { computeTownStats(); if (G.town.stageMax == null) { G.town.stageMax = townStage().i; G.town.stageLog = []; } }
   const S = G.sponsors; if (!S) return;
   S.ng = S.ng || {}; S.sol = S.sol || {};

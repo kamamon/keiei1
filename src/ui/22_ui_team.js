@@ -69,6 +69,8 @@ SCREENS.roster = () => {
   ], tail);
   const bCols = common('b').concat(BAT_KEYS.map(k => ({ k, l: ATTR_JP[k], v: p => p.a[k], h: p => av(p.a[k]) })), tail);
   const showP = f !== 'bat', showB = f !== 'pit';
+  const view = getTab('rosterV', 'abil');
+  if (view === 'data') { pCols.splice(0, pCols.length, ...common('p').slice(0, 5), ...dataCols('p')); bCols.splice(0, bCols.length, ...common('b').slice(0, 5), ...dataCols('b')); }
   const sh = shihai(ut).length; const f1 = lists['1'].length;
   return `<h1 class="h1">選手一覧</h1>
   <div class="row sp" style="margin-bottom:12px">
@@ -83,13 +85,14 @@ SCREENS.roster = () => {
     </div>
   </div>
   ${tabs('roster', [['1', '1軍', lists['1'].length], ['2', '2軍', lists['2'].length], ['3', lv3Name(), lists['3'].length], ['inj', '故障者', lists.inj.length], ['all', '全員', all.length]], tab)}
-  <div class="row" style="margin-bottom:10px">${seg('rosterF', [['all', 'すべて'], ['pit', '投手'], ['bat', '野手']], f)}</div>
+  <div class="row" style="margin-bottom:10px">${seg('rosterF', [['all', 'すべて'], ['pit', '投手'], ['bat', '野手']], f)}${seg('rosterV', [['abil', '能力'], ['data', 'データ']], view)}${view === 'data' ? '<span class="small muted">緑はリーグ上位2割、赤は下位2割。項目名にカーソルを合わせると説明が出ます</span>' : ''}</div>
   <div class="stack">
-  ${showP ? panel(`投手 ${pit.length}人`, table('ro-p' + tab, pCols, pit, { sort: { k: 'ovr', d: true } }), { flush: true }) : ''}
-  ${showB ? panel(`野手 ${bat.length}人`, table('ro-b' + tab, bCols, bat, { sort: { k: 'ovr', d: true } }), { flush: true }) : ''}
+  ${showP ? panel(`投手 ${pit.length}人`, table('ro-p' + tab + view, pCols, pit, { sort: { k: 'ovr', d: true } }), { flush: true }) : ''}
+  ${showB ? panel(`野手 ${bat.length}人`, table('ro-b' + tab + view, bCols, bat, { sort: { k: 'ovr', d: true } }), { flush: true }) : ''}
   </div>`;
 };
 ACT.rosterF = el => { UI.tab.rosterF = el.dataset.v; render(); };
+ACT.rosterV = el => { UI.tab.rosterV = el.dataset.v; render(); };
 ACT.promoteIk = el => { const p = P_(+el.dataset.id); const r = promoteIkusei(p); if (!r.ok) toast(r.why || '登録できません', 'bad'); else toast(`${p.name}を支配下登録しました`, 'good'); render(); };
 
 /* ---------- 選手詳細 ---------- */
@@ -138,9 +141,10 @@ MODALS.player = ({ id }) => {
     <div class="prac"><label class="small muted">特別練習 ${pracSelect(p)}</label>${pracBar(p)}<span class="small faint">サブポジションや特殊能力を、時間をかけて身につけます（キャンプ中は約3倍の速さ）。</span></div>`;
   } else if (p.team >= 0) actions = `<div class="row"><button class="btn sm team" data-a="tradeWith" data-id="${p.id}">トレードを申し込む</button><button class="btn sm" data-a="peOpen" data-id="${p.id}">編集</button></div>`;
   else if (G.fapool.includes(p.id)) actions = `<div class="row"><button class="btn sm team" data-a="signFree" data-id="${p.id}">契約する（${fmtSal(p.fa ? p.fa.ask : MIN_SAL)}）</button><button class="btn sm" data-a="peOpen" data-id="${p.id}">編集</button></div>`;
+  const pmTab = getTab('pm', 'base');
   return {
     title: `<span class="num faint">${p.num >= 0 ? numStr(p) : ''}</span> ${esc(p.name)} <span class="small muted">${POS_JP[p.pos]}${isP(p) ? '（' + (p.pt === 'SP' ? '先発' : '救援') + '型）' : ''}</span> ${genTag(p)}`, size: 'wide',
-    body: `<div class="grid g2">
+    body: tabs('pm', [['base', '能力・契約'], ['data', 'データ']], pmTab) + (pmTab === 'data' ? playerDataHtml(p) : `<div class="grid g2">
       <div class="stack">
         <div class="row">${T ? emblem(T, 34) : ''}<div><div>${T ? esc(tName(T.id)) : '所属なし（自由契約）'} ${p.lv === 3 ? `<span class="tag">${lv3Name()}</span>` : p.lv === 1 ? '<span class="tag team">1軍</span>' : '<span class="tag">2軍</span>'} ${statusTag(p)}</div>
           <div class="small muted">${p.age}歳　${handStr(p)}　${p.frn ? '外国人（' + esc(p.prFrom || '海外') + '）' : LG.mlb ? esc(birthOf(p)) : esc(REGIONS[p.home]) + '出身'}　${p.dr ? p.dr.y + '年ドラフト' + (p.dr.ik ? '育成' : '') + p.dr.r + (LG.mlb ? '巡目' + (p.dr.no ? '（全体' + p.dr.no + '位）' : '') : '位') : esc(p.prFrom || p.from || '')}${p.prInfo && p.prInfo.nick ? '　「' + esc(p.prInfo.nick) + '」' : ''}</div></div></div>
@@ -151,6 +155,7 @@ MODALS.player = ({ id }) => {
         ${mine ? '<p class="small faint" style="margin:0">バーの縦線は現時点で見込める上限です。</p>' : ''}
         ${!isP(p) ? `<div class="pdef"><span class="small muted">守備位置</span><span class="sub main">${POS_JP[p.pos]}</span>${subList(p).map(x => `<span class="sub l${x.lv}" title="${SUB_LVN[x.lv]}">${POS_JP[x.k]}${SUB_MARK[x.lv]}</span>`).join('')}${stPos ? `<span class="small faint">今季 ${stPos}</span>` : ''}</div>` : ''}
         <div><div class="small muted" style="margin-bottom:4px">特殊能力</div>${skChips(p)}</div>
+        <div><div class="small muted" style="margin-bottom:4px">タイプ <button class="btn xs" data-a="tab" data-k="pm" data-v="data">データを見る</button></div><div class="dtags">${tagChips(p)}</div></div>
       </div>
       <div class="stack">
         <dl class="kv"><dt>年俸</dt><dd>${fmtSal(p.sal)}${p.ren && p.ren.st === 'signed' ? `<div class="small muted">来季 ${fmtSal(p.ren.sal)}・${p.ren.yrs}年</div>` : ''}</dd><dt>契約残り</dt><dd>${p.yrs}年</dd>
@@ -164,7 +169,7 @@ MODALS.player = ({ id }) => {
     <h4 style="margin:18px 0 6px">成績</h4>
     <div class="tw"><table class="t compact"><thead><tr><th>年</th><th>球団</th>${head}<th class="num">WAR</th><th class="num">年俸</th></tr></thead><tbody>
       <tr class="me"><td>${G.year}</td><td>${p.team >= 0 ? tMark(p.team) : '―'}</td>${cur}<td class="num">${r1(war(p))}</td><td class="num">${fmtSal(p.sal)}</td></tr>${rows}
-      <tr><td colspan="2"><b>通算</b>${p.preWar ? '<span class="small faint">（就任前を含む概算）</span>' : ''}</td>${car}<td class="num">${careerWar(p)}</td><td></td></tr></tbody></table></div>`
+      <tr><td colspan="2"><b>通算</b>${p.preWar ? '<span class="small faint">（就任前を含む概算）</span>' : ''}</td>${car}<td class="num">${careerWar(p)}</td><td></td></tr></tbody></table></div>`)
   };
 };
 /* 勲章：タイトル・表彰（回数）、通算の節目（いちばん上）、偉業、持っている記録、連続試合安打 */

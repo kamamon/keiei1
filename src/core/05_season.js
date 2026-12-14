@@ -373,6 +373,8 @@ function archiveSeason() {
       p.st = isP(p) ? blankPit() : blankBat();
     }
   }
+  // 今季の打球の記録は年ごとに作り直す
+  for (const id in G.players) { G.players[id].bt = null; G.players[id]._mk = null; }
 }
 
 /* ---------- 交流戦・オールスター・月間MVP ---------- */

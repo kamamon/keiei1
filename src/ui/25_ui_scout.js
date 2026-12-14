@@ -54,6 +54,7 @@ function prospectModal(p) {
       <dl class="kv" style="margin-top:10px"><dt>注目度</dt><dd>${p.pr.hype}</dd><dt>調査度</dt><dd>${Math.round(sc)}%</dd><dt>推定総合</dt><dd>${av(shownOvr(p))}</dd><dt>推定伸びしろ</dt><dd>${shownPot(p) != null ? gr(shownPot(p)) : '<span class="faint">調査25%以上で判明</span>'}</dd>
       <dt>性格</dt><dd>${sc >= 60 ? esc(PERS[p.per].n) : '<span class="faint">調査60%以上で判明</span>'}</dd><dt>故障のしやすさ</dt><dd>${sc >= 80 ? (p.inj >= 65 ? '多い' : p.inj >= 40 ? '普通' : '少ない') : '<span class="faint">調査80%以上で判明</span>'}</dd>
       <dt>意中の球団</dt><dd>${sc >= 50 ? (p.pr.pref != null ? tMark(p.pr.pref) : (p.pr.local ? '地元球団を希望' : '特になし')) : '<span class="faint">調査50%以上で判明</span>'}</dd></dl><hr class="sep">${attr}
+      <hr class="sep"><div class="small muted" style="margin-bottom:4px">計測データ</div>${scoutMeasure(p, sc, p.pr.noise.ovr)}
       <hr class="sep">${!isP(p) ? `<div class="row small" style="margin-bottom:6px">守れる位置：${POS_JP[p.pos]} ${subTags(p, { empty: '<span class="faint">ほかになし</span>' })}</div>` : ''}<div class="small muted" style="margin-bottom:4px">特殊能力</div>${sc >= 50 ? skChips(p) : '<span class="faint small">調査50%以上で判明</span>'}`,
     foot: `<button class="btn" data-a="closeModal">閉じる</button><button class="btn" data-a="peOpen" data-id="${p.id}">編集</button><button class="btn ${p.pr.mark ? '' : 'pri'}" data-a="scMarkM" data-id="${p.id}">${p.pr.mark ? '候補から外す' : '指名候補に入れる'}</button>` };
 }

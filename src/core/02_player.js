@@ -101,6 +101,7 @@ function makePlayer(o) {
   genAttrs(p, o.cur, o.pot);
   genSubs(p);
   genSkills(p, o.gen ? 1 : 0);
+  genTraits(p);
   p.st = isP(p) ? blankPit() : blankBat();
   p.car = isP(p) ? blankPit() : blankBat();
   return p;

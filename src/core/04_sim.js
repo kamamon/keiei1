@@ -22,6 +22,7 @@ function computeSimCenter() {
   for (const k of ['con', 'pow', 'eye', 'spd', 'arm', 'fld']) C[k] = nb ? acc[k] / nb : 63;
   C.def = nt ? acc.def / nt : 63; C.stuff = np ? acc.stuff / np : 63; C.ctl = np ? acc.ctl / np : 63;
   G.simC = C;
+  computeStyleNorm();
 }
 function pitMax(p, isSP) { const iron = skFx(p).iron; const sp = LG.spPit || [68, 0.56]; return isSP ? sp[0] + p.a.sta * sp[1] + (iron ? 10 : 0) : 16 + p.a.sta * 0.36 + (iron ? 6 : 0); }
 function parkHR(hid) { return isUser(hid) ? G.stad.hrF : G.teams[hid].stad.hrF; }
@@ -44,7 +45,7 @@ function batEff(p, home, side, sit) {
   let ac = fx.bcon, ap = 0;
   if (sit && sit.risp && fx.chance) { ac += fx.chance * 0.035; ap += fx.chance * 0.03; }
   if (sit && sit.wo && fx.wo) { ac += 0.08; ap += 0.08; }
-  return { con: nzk(a.con + f, 'con') + ac, pow: nzk(a.pow + f, 'pow') + ap, eye: nzk(a.eye + f * 0.5, 'eye'), spd: nzk(a.spd, 'spd'), bats: p.bats, fx };
+  return { con: nzk(a.con + f, 'con') + ac, pow: nzk(a.pow + f, 'pow') + ap, eye: nzk(a.eye + f * 0.5, 'eye'), spd: nzk(a.spd, 'spd'), bats: p.bats, fx, sty: batSty(p) };
 }
 function pitEff(ps, side, sit, inn) {
   const p = ps.p, a = p.a; const fx = skFx(p);
@@ -59,33 +60,68 @@ function pitEff(ps, side, sit, inn) {
   if (fx.slow && ps.isSP && inn <= 1) { st -= 0.08; ct -= 0.08; }
   if (ps.shaky) ct -= 0.2;
   if (side.catFx) { st += side.catFx * 0.025; ct += side.catFx * 0.02; }
-  return { stuff: vs * 0.45 + (a.brk - pen + f) * 0.55, ctl: a.ctl - pen * 0.7 + f * 0.6, thr: p.thr, fx, st, ct };
+  const sty = pitSty(p);
+  return { stuff: vs * 0.45 + (a.brk - pen + f) * 0.55, ctl: a.ctl - pen * 0.7 + f * 0.6, thr: p.thr, fx, st, ct, sty, fbm: pitFbm(p, sty), cfr: side.cfr || 0 };
 }
-function simPA(b, pe, defN, park) {
-  const bf = b.fx || DEF_FX, pf = pe.fx || DEF_FX;
+/* 打球の種類（ゴロ・ライナー・フライ・内野フライ）の基準の割合と、種類ごとの安打になりやすさ。
+   打者の打球角度・投手のゴロ／ホップの個性でこの割合が動き、安打の出方と長打の出方が選手ごとに変わる */
+const BT0 = [0.44, 0.21, 0.29, 0.06];
+const HT0 = [0.235, 0.675, 0.135, 0.02];
+const HT_NORM = BT0[0] * HT0[0] + BT0[1] * HT0[1] + BT0[2] * HT0[2] + BT0[3] * HT0[3];
+/* 安打のうち三塁打・二塁打になる割合の基準（種類ごと） */
+const XB_T = [[0, 0.04], [0.019, 0.252], [0.077, 0.474], [0, 0]];
+const PA_C = {};
+const PA_X = { t: null };
+/* 1打席の結果の確率（乱数は使わない）。simPA と能力の見込み（期待値）の両方で使う */
+function paCore(b, pe, defN, park) {
+  const bf = b.fx || DEF_FX, pf = pe.fx || DEF_FX, bs = b.sty || DEF_BSTY, ps = pe.sty || DEF_PSTY;
   let con = b.con, pow = b.pow; const eye = b.eye, spd = b.spd;
   const bh = b.bats === 'S' ? (pe.thr === 'R' ? 'L' : 'R') : b.bats;
   const stuff = nzk(pe.stuff, 'stuff') + (pe.st || 0) + (bh === 'L' ? pf.vsLB * 0.04 : 0), ctl = nzk(pe.ctl, 'ctl') + (pe.ct || 0);
-  const pl = (bh !== pe.thr) ? 0.05 : -0.07;
+  // 左右の相性（投手の腕の角度と球種で差の大きさが変わる）
+  const pl = (bh !== pe.thr ? 0.05 : -0.07) * (1 + 0.45 * ps.plt);
   con += pl; pow += pl * 0.8;
   if (pe.thr === 'L' && bf.vsL) { con += bf.vsL * 0.03; pow += bf.vsL * 0.025; }
-  const pBB = LGC.bb * Math.exp(0.45 * eye - 0.55 * ctl) * pf.pbb;
-  const pHBP = LGC.hbp * Math.exp(-0.25 * ctl);
-  const pK = LGC.k * Math.exp(-0.55 * con + 0.55 * stuff - 0.15 * eye) * bf.bk * pf.pk * (1 + pf.nobi * 0.02);
-  const pHR = LGC.hr * Math.exp(LGC.hrB * pow - 0.45 * stuff - 0.1 * ctl - 0.05 * pf.nobi) * park * bf.bhr * pf.phr;
+  // 速球に強い打者 × 速球が多くて速い投手（変化球に強い打者はその逆）
+  const mt = bs.fb * (pe.fbm || 0); con += 0.05 * mt; pow += 0.045 * mt;
+  const fr = pe.cfr || 0;
+  const o = PA_C;
+  o.bb = LGC.bb * Math.exp(0.45 * eye - 0.55 * ctl) * pf.pbb * bs.mBB * ps.mBB * Math.exp(-0.02 * fr);
+  o.hbp = LGC.hbp * Math.exp(-0.25 * ctl);
+  o.k = LGC.k * Math.exp(-0.55 * con + 0.55 * stuff - 0.15 * eye) * bf.bk * pf.pk * (1 + pf.nobi * 0.02) * bs.mK * ps.mK * Math.exp(0.012 * fr);
+  o.hr = LGC.hr * Math.exp(LGC.hrB * pow - 0.45 * stuff - 0.1 * ctl - 0.05 * pf.nobi) * park * bf.bhr * pf.phr * bs.mHR * ps.mHR;
+  o.e = LGC.err * (1 - 0.5 * defN);
+  const la = bs.la, gb = ps.gb, ri = ps.ri, go = pf.go || 0;
+  let g = BT0[0] - 0.060 * la + 0.060 * gb - 0.050 * ri - 0.05 * pow + go;
+  let f = BT0[2] + 0.040 * la - 0.040 * gb + 0.035 * ri + 0.03 * pow - go * 0.7;
+  let u = BT0[3] + 0.015 * la - 0.010 * gb + 0.020 * ri + 0.005 * pow;
+  let l = 1 - g - f - u;
+  g = Math.max(0.05, g); f = Math.max(0.04, f); u = Math.max(0.005, u); l = Math.max(0.08, l);
+  const tot = g + l + f + u; o.t0 = g / tot; o.t1 = l / tot; o.t2 = f / tot; o.t3 = u / tot;
+  const m = Math.max(0.3, (1 + 0.16 * con + 0.05 * spd - 0.10 * stuff - 0.07 * defN) * bs.mBab * ps.mBab + (bf.bab + pf.pbab) / LGC.babip);
+  const H = LGC.babip * 0.994 / HT_NORM * m;   // 足の速いゴロ打者が内野安打を稼ぐぶんを差し引いて、リーグ全体のBABIPを保つ
+  o.h0 = Math.min(0.9, HT0[0] * H * (1 + 0.20 * spd)); o.h1 = Math.min(0.97, HT0[1] * H); o.h2 = Math.min(0.9, HT0[2] * H); o.h3 = Math.min(0.5, HT0[3] * H);
+  o.dK = Math.max(0.1, (1 + 0.6 * pow + 0.1 * spd) * bs.mXB * (LGC.dbl / 0.20)); o.tK = Math.max(0.1, (1 + 0.8 * spd) * (LGC.tri / 0.02));
+  o.inf = bf.inf ? clamp(0.06 + 0.05 * spd, 0.02, 0.12) : 0;
+  return o;
+}
+function simPA(b, pe, defN, park) {
+  const c = paCore(b, pe, defN, park);
+  PA_X.t = null;
   let r = rnd();
-  if ((r -= pBB) < 0) return 'BB';
-  if ((r -= pHBP) < 0) return 'HBP';
-  if ((r -= pK) < 0) return 'K';
-  if ((r -= pHR) < 0) return 'HR';
-  if (rnd() < LGC.err * (1 - 0.5 * defN)) return 'E';
-  const babip = LGC.babip * (1 + 0.16 * con + 0.05 * spd - 0.10 * stuff - 0.07 * defN) + bf.bab + pf.pbab;
-  if (rnd() < babip) {
-    const r2 = rnd(); const tri = LGC.tri * (1 + 0.8 * spd); const dbl = LGC.dbl * (1 + 0.6 * pow + 0.1 * spd);
-    if (r2 < tri) return '3B'; if (r2 < tri + dbl) return '2B'; return '1B';
+  if ((r -= c.bb) < 0) return 'BB';
+  if ((r -= c.hbp) < 0) return 'HBP';
+  if ((r -= c.k) < 0) return 'K';
+  if ((r -= c.hr) < 0) { PA_X.t = 'HR'; return 'HR'; }
+  if (rnd() < c.e) { PA_X.t = 'GB'; return 'E'; }
+  const r1 = rnd(); const ti = r1 < c.t0 ? 0 : r1 < c.t0 + c.t1 ? 1 : r1 < c.t0 + c.t1 + c.t2 ? 2 : 3;
+  PA_X.t = BB_TYPES[ti];
+  if (rnd() < c['h' + ti]) {
+    const r2 = rnd(); const x3 = XB_T[ti][0] * c.tK, x2 = XB_T[ti][1] * c.dK;
+    if (r2 < x3) return '3B'; if (r2 < x3 + x2) return '2B'; return '1B';
   }
-  if (rnd() < (0.48 - 0.10 * pow + pf.go)) return bf.inf && rnd() < clamp(0.06 + 0.05 * spd, 0.02, 0.12) ? '1B' : 'GO';
-  return 'FO';
+  if (ti === 0) return c.inf && rnd() < c.inf ? '1B' : 'GO';
+  return ti === 1 ? 'LO' : ti === 3 ? 'PO' : 'FO';
 }
 
 function pickStarter(tid, roles, dayNo) {
@@ -135,6 +171,7 @@ function setupSide(tid, idx, S) {
   return {
     tid, idx, lu, bi: 0, roles, sp, ps: null, used: [], usedIds: new Set(), defN: nzk(teamDefense(lu), 'def'), tacB, style: mgr.style,
     catFx: catcher && catcher.pos === 'C' ? skFx(catcher).cat : 0, armAdj,
+    cfr: catcher ? (catcher.tr && catcher.tr.fr != null ? catcher.tr.fr : -0.6) : 0,
     box: ctx.box ? { bat: lu.map(x => ({ id: x.p.id, pos: x.pos, ab: 0, r: 0, h: 0, rbi: 0, bb: 0, so: 0, hr: 0, d: 0, t: 0, sb: 0 })) } : null,
     catcher, h: 0, e: 0
   };
@@ -381,14 +418,17 @@ function halfInning(S, off, def, half) {
         }
         break;
       }
-      case 'FO': {
+      case 'FO': case 'LO': case 'PO': {
+        // 外野フライは犠牲フライになりやすく、ライナーはなりにくく、内野フライはならない
         outs++; ps.outs++;
-        if (outs < 3 && B[2] && rnd() < clamp(0.55 + 0.2 * nzk(B[2].p.a.spd, 'spd'), 0.3, 0.85)) { if (rec) st.sf++; scoreRun(B[2], bat, true); B[2] = null; desc = '犠牲フライ'; }
+        const sfK = r === 'FO' ? 1.45 : r === 'LO' ? 0.45 : 0;
+        if (outs < 3 && B[2] && sfK && rnd() < clamp((0.55 + 0.2 * nzk(B[2].p.a.spd, 'spd')) * sfK, 0.1, 0.95)) { if (rec) st.sf++; scoreRun(B[2], bat, true); B[2] = null; desc = '犠牲フライ'; }
         else { if (rec) st.ab++; if (bl) bl.ab++; }
-        if (outs < 3 && B[1] && !B[2] && rnd() < 0.25) { B[2] = B[1]; B[1] = null; }
+        if (outs < 3 && B[1] && !B[2] && rnd() < (r === 'FO' ? 0.35 : r === 'LO' ? 0.10 : 0)) { B[2] = B[1]; B[1] = null; }
         break;
       }
     }
+    if (rec && PA_X.t) recBBE(bat, ps.p, PA_X.t, r);
     if (lg && (S.score[half] > s0 || r === 'HR')) {
       const got = S.score[half] - s0;
       const wo = S.walkoff ? 'サヨナラ' : '';
