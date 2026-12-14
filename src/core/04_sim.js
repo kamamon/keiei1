@@ -159,7 +159,7 @@ function setupSide(tid, idx, S) {
   const sp = pickStarter(tid, roles, ctx.dayNo || 0);
   const mgr = teamMgr(tid);
   const anaLv = isUser(tid) ? G.tfac.analytics.lv : (G.teams[tid].facLv || 2);
-  const tacB = nz(mgr.tac) * 1.5 + anaLv * 0.25;
+  const tacB = nz(mgr.tac) * 1.5 + anaLv * 0.25 + (isUser(tid) && G.ops ? opsFx().tac : 0);
   if (ctx.rec) for (const x of lu) {
     const st = x.p.st; st.g++; st.pos[x.pos] = (st.pos[x.pos] || 0) + 1; x.p.wkG++;
     const k = subKey(x.pos);

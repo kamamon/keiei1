@@ -151,7 +151,8 @@ function newGame(o) {
   const f = (lv) => ({ lv: Math.max(0, lv), cond: ri(72, 92) });
   G.stad = { name: d.stadium, cap: d.cap, dome: d.dome, hrF: d.hrF, owned: !!d.owned, rent: d.owned ? 0 : d.rent, age: C ? ri(5, 30) : ri(18, 40), honey: 1,
     fac: { seats: { lv: 0, cond: 100 }, vision: f(fl), food: f(fl), shop: f(fl), vip: f(fl - 1), amenity: f(fl), light: f(fl), turf: f(fl) } };
-  G.tfac = { gym: f(fl), indoor: f(Math.max(1, fl - 1)), bullpen: f(fl), farm: f(fl), dorm: f(fl), medical: f(fl), analytics: f(fl - 1) };
+  G.tfac = { gym: f(fl), indoor: f(Math.max(1, fl - 1)), bullpen: f(fl), farm: f(fl), dorm: f(fl), medical: f(fl), analytics: f(fl - 1), club: { lv: 0, cond: 100 }, recov: { lv: 0, cond: 100 }, spring: { lv: 0, cond: 100 }, acad: { lv: 0, cond: 100 } };
+  G.ops = opsInit();
   G.builds = []; G.project = null;
   initTown(T, C ? C.town : 'normal', C ? C.land : 'normal');
   G.fin = { cash: d.cash, y: { rev: {}, exp: {} }, m: { rev: 0, exp: 0 }, months: [], hist: [], loans: [], att: { g: 0, tot: 0, max: 0, sell: 0, list: [] }, lastRev: 400000 + d.market * 300000, lastAtt: 0, awayWeek: 0, capexY: 0 };
@@ -282,6 +283,7 @@ function advanceWeek() {
   weeklyMorale(weekRes);
   weeklyFinance();
   weeklyFacilities();
+  opsWeekly();
   townWeekly();
   weeklyPopularity(weekRes);
   weeklyScouting();
@@ -343,6 +345,7 @@ function phaseStart(t) {
   if (t === SEASON_START) {
     for (const T of G.teams) { autoRoster(T.id); T.rotIdx = 0; }
     for (const id in G.players) { G.players[id].ls = -99; G.players[id].rel = null; }
+    opsSeasonStart();
     computeSimCenter();
     monthSnap();
     prunePool();
@@ -455,6 +458,7 @@ function newYear() {
   G.camp = null;
   if (G.stad.honey > 1) G.stad.honey = Math.max(1, G.stad.honey - 0.08);
   G.stad.age = (G.stad.age || 0) + 1;
+  opsNewYear();
   G.yearPending = ny;
 }
 /* advanceWeekで年が進んだ直後（1月第1週）に呼ばれる */
@@ -602,6 +606,7 @@ function migrateSave() {
     ensureTraits(p);
   }
   if (G.simC && !G.simC.bN) computeStyleNorm();
+  if (G.tfac) opsEnsure();
   if (G.town) { computeTownStats(); if (G.town.stageMax == null) { G.town.stageMax = townStage().i; G.town.stageLog = []; } }
   const S = G.sponsors; if (!S) return;
   S.ng = S.ng || {}; S.sol = S.sol || {};

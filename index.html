@@ -612,6 +612,49 @@ td .mu { display: inline; margin-left: 4px; }
 .arsgrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr); gap: 14px; align-items: center; }
 @media (max-width: 860px) { .arsgrid { grid-template-columns: minmax(0, 1fr); } }
 
+/* ---------- チーム運営 ---------- */
+.opsgrp { margin-bottom: 16px; }
+.opsgd { margin: 0; padding: 10px 14px 0; }
+.opsrow { padding: 12px 14px 14px; border-top: 1px solid var(--line); }
+.opsgd + .opsrow, .tripbox + .opsrow { border-top: 0; }
+.opsrow-h { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.opsrow-h b { font-size: 14.5px; }
+.opsopts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.opsopts.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.opsopt { text-align: left; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r); padding: 9px 10px 10px; cursor: pointer; color: var(--ink); display: grid; gap: 3px; align-content: start; min-width: 0; font: inherit; }
+.opsopt:hover { border-color: var(--line2); background: var(--hover); }
+.opsopt:focus-visible { outline: 2px solid var(--lamp); outline-offset: 1px; }
+.opsopt.on { border-color: var(--lamp); box-shadow: inset 0 0 0 1px var(--lamp); background: var(--panel); }
+.opsopt .nm { font-weight: 700; font-size: 13.5px; line-height: 1.3; }
+.opsopt .nm .tag { font-weight: 400; vertical-align: 1px; }
+.opsopt .c { font-family: var(--f-num); font-size: 13px; }
+.opsopt .dc { font-family: var(--f-num); font-size: 11.5px; }
+.opsopt .fx { font-size: 11.5px; color: var(--ink2); line-height: 1.5; }
+.opsopt .fx b, .eqfx b, .opsx b { font-weight: 400; margin-left: 2px; font-family: var(--f-num); }
+.opsopt .d { font-size: 11.5px; color: var(--ink3); line-height: 1.45; margin-top: 2px; }
+.tripbox { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 240px); gap: 10px 18px; align-items: center; margin: 10px 14px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel2); font-size: 13px; }
+.roadbar { position: relative; height: 8px; border-radius: 4px; background: var(--line); margin: 5px 0 4px; }
+.roadbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--lamp); }
+.roadbar b { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--ink2); margin-left: -1px; }
+.eqrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 12px 14px; border-top: 1px solid var(--line); align-items: center; }
+.eqrow:first-child { border-top: 0; }
+.eqfx { margin-top: 4px; line-height: 1.5; }
+.eqmeta { display: flex; gap: 2px 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink2); margin-top: 4px; font-family: var(--f-num); }
+.eqacts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 330px; }
+.fxm td:first-child { white-space: nowrap; }
+@media (max-width: 860px) {
+  .opsopts, .opsopts.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tripbox { grid-template-columns: minmax(0, 1fr); }
+  .eqrow { grid-template-columns: minmax(0, 1fr); }
+  .eqacts { justify-content: flex-start; max-width: none; }
+}
+.tevs { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.tev { display: grid; gap: 4px; align-content: start; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel2); }
+.tev.now { border-color: var(--ball); }
+.tev.done { opacity: .7; }
+.tev-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tev-f { margin-top: 4px; min-height: 0; }
+
 </style>
 </head>
 <body>
@@ -844,7 +887,11 @@ const TEAM_FAC = {
   farm: { n: '2軍本拠地球場', d: '2軍選手の成長が上がり、2軍戦の収入が増える', max: 5, cost: [60000, 100000, 150000, 200000, 280000], wk: [16, 18, 20, 24, 28] },
   dorm: { n: '若手選手寮', d: '23歳以下の成長とやる気が上がる', max: 5, cost: [30000, 50000, 80000, 110000, 150000], wk: [10, 12, 14, 16, 18] },
   medical: { n: 'メディカルセンター', d: '故障の回復が早くなり、故障も減る', max: 5, cost: [30000, 50000, 80000, 120000, 160000], wk: [8, 10, 12, 14, 16] },
-  analytics: { n: 'データ分析室', d: '采配・成長効率・外国人調査の精度が上がる', max: 5, cost: [20000, 40000, 60000, 90000, 130000], wk: [6, 8, 10, 12, 14] }
+  analytics: { n: 'データ分析室', d: '采配・成長効率・外国人調査の精度が上がる', max: 5, cost: [20000, 40000, 60000, 90000, 130000], wk: [6, 8, 10, 12, 14] },
+  club: { n: 'クラブハウス', d: 'やる気が上がり、調子の波が小さくなる', max: 5, cost: [15000, 30000, 50000, 75000, 110000], wk: [6, 8, 10, 12, 14] },
+  recov: { n: 'リカバリーセンター', d: '水治療や低温療法で疲れが早く抜け、故障が減り、治りも早まる', max: 5, cost: [20000, 35000, 55000, 80000, 110000], wk: [6, 8, 10, 12, 14] },
+  spring: { n: 'キャンプ地の専用施設', d: '春季キャンプの成長が上がり、キャンプの費用と故障が減る', max: 5, cost: [40000, 70000, 100000, 140000, 180000], wk: [12, 14, 16, 18, 20] },
+  acad: { n: '育成アカデミー', d: '育成選手と20歳以下の若手の成長が上がる', max: 5, cost: [30000, 50000, 80000, 110000, 150000], wk: [10, 12, 14, 16, 18] }
 };
 
 /* 街づくりの建物 */
@@ -886,7 +933,11 @@ const PROMOS = {
   retro: { n: '復刻ユニフォームデー', cost: 700, att: 0.06, goods: 0.45, d: '限定グッズでグッズ売上が大きく伸びる' },
   celeb: { n: '有名人の始球式', cost: 1000, att: 0.10, pop: 0.3, d: '話題性で集客と人気を伸ばす' },
   legend: { n: 'OBレジェンド戦', cost: 1200, att: 0.08, pop: 0.25, d: '往年の名選手が集結。古くからのファンが喜ぶ' },
-  giveaway: { n: '応援グッズ配布', cost: 900, att: 0.09, sat: 0.4, d: '来場者全員にタオルを配布' }
+  giveaway: { n: '応援グッズ配布', cost: 900, att: 0.09, sat: 0.4, d: '来場者全員にタオルを配布' },
+  bobble: { n: '首振り人形デー', cost: 1300, att: 0.11, goods: 0.15, d: '先着でスター選手の首振り人形を配る。開門前から行列ができる' },
+  pet: { n: 'ペット同伴デー', cost: 600, att: 0.05, fans: 0.25, sat: 0.5, d: '愛犬と一緒に観戦できる特別席を用意する' },
+  concert: { n: '試合後ライブ', cost: 1800, att: 0.13, pop: 0.2, months: [5, 6, 7, 8, 9], d: '人気の歌手が試合後にライブを開く。若い世代が集まる（5〜9月）' },
+  culture: { n: '地元の名物デー', cost: 500, att: 0.05, attach: 0.3, d: '地元の名物料理と伝統の芸能で街を盛り上げる' }
 };
 
 const CAMP_SITES = {
@@ -991,7 +1042,8 @@ const REV_CATS = { ticket: '入場料', food: '飲食', goods: 'グッズ', tv: 
   fanclub: 'ファンクラブ', stadad: '球場内広告', town: '街・不動産', farm: '2軍・その他', prize: '賞金・分配金', transfer: '移籍金', subsidy: '親会社の支援' };
 const EXP_CATS = { payroll: '選手年俸', staff: 'スタッフ人件費', rent: '球場使用料', ops: '試合運営費', travel: '遠征費', maint: '設備維持費',
   ads: '広告宣伝費', promo: 'イベント費', scout: 'スカウト費', dev: '育成費', sales: '営業費', camp: 'キャンプ費', capex: '設備投資',
-  land: '土地取得', bonus: '契約金', transfer: '移籍金', interest: '支払利息', fc: 'ファンクラブ特典', townev: '街のイベント費', lux: 'ぜいたく税', tax: '法人税等', other: 'その他' };
+  land: '土地取得', bonus: '契約金', transfer: '移籍金', interest: '支払利息', fc: 'ファンクラブ特典', townev: '街のイベント費', lux: 'ぜいたく税', tax: '法人税等', other: 'その他',
+  medical: '医療・体づくり', meal: '食事・栄養', support: '生活・メンタル支援', farmops: '2軍の運営', analysis: '分析・研究', equip: '機器の保守', teamev: '球団行事' };
 const BUDGET_ITEMS = {
   scout: { n: 'スカウト活動費', d: '調査の速さと範囲が変わる', min: 5000, max: 80000 },
   dev: { n: '育成費', d: '全選手の成長速度が変わる', min: 10000, max: 120000 },
@@ -2950,7 +3002,7 @@ function setupSide(tid, idx, S) {
   const sp = pickStarter(tid, roles, ctx.dayNo || 0);
   const mgr = teamMgr(tid);
   const anaLv = isUser(tid) ? G.tfac.analytics.lv : (G.teams[tid].facLv || 2);
-  const tacB = nz(mgr.tac) * 1.5 + anaLv * 0.25;
+  const tacB = nz(mgr.tac) * 1.5 + anaLv * 0.25 + (isUser(tid) && G.ops ? opsFx().tac : 0);
   if (ctx.rec) for (const x of lu) {
     const st = x.p.st; st.g++; st.pos[x.pos] = (st.pos[x.pos] || 0) + 1; x.p.wkG++;
     const k = subKey(x.pos);
@@ -3408,7 +3460,6 @@ function playSeasonGame(g, dayIdx, isMakeup) {
   }
   const res = playGame(g.h, g.a, { rec: true, dayNo: G.dayNo, box: userGame, log: userGame });
   g.done = true; g.hs = res.hs; g.as = res.as; g.id = G.gid++;
-  if (g.a === uid) G.fin.awayWeek = (G.fin.awayWeek || 0) + 1;
   applyRecord(g.h, g.a, res);
   g.att = homeGameEconomy(g.h, g.a, typeof dayIdx === 'number' ? dayIdx : 4, false);
   gameInjuries(res);
@@ -3426,6 +3477,7 @@ function playWeekGames(turn) {
   for (let i = 0; i < n; i++) {
     const d = w * n + i;
     if (d >= G.sched.days.length) break;
+    opsDay(G.sched.days[d]);
     if (G.sched.days[d].length) playDay(G.sched.days[d], d, false); else { G.dayNo++; touch(); }
     G.day = d + 1;
   }
@@ -3442,7 +3494,7 @@ function scheduleMakeups() {
 }
 function playMakeups() {
   scheduleMakeups();
-  G.sched.mkDays.forEach((day, i) => playDay(day, 2 + (i % 4), true));
+  G.sched.mkDays.forEach((day, i) => { opsDay(day); playDay(day, 2 + (i % 4), true); });
 }
 
 /* ---------- ボックススコアの保存（ユーザー試合のみ・最近40試合） ---------- */
@@ -4214,12 +4266,12 @@ function weeklyFinance() {
   book('exp', 'scout', G.budget.scout / 48);
   book('exp', 'dev', G.budget.dev / 48);
   book('exp', 'sales', G.budget.sales / 48);
-  book('exp', 'other', otherCost(T) / 48 * (G.user.policy === 'profit' ? 0.92 : 1));
+  book('exp', 'other', (otherCost(T) * (G.user.policy === 'profit' ? 0.92 : 1) - opsStdYear()) / 48);
   book('exp', 'interest', sum(G.fin.loans, l => l.bal * l.rate) / 48);
   if (season) {
     book('rev', 'tv', tvAnnual(T) / 25);
-    const away = G.fin.awayWeek || 0; book('exp', 'travel', away * 300); G.fin.awayWeek = 0;
   }
+  opsWeeklyFinance();
   const online = T.fans * 2.5 * (T.pop / 60) * (1 + adEffect('goods') + G.town.stat.goods) * (season ? 1.15 : 0.8) * (1 + (G.flags.goodsBoost || 0));
   book('rev', 'goods', online);
   book('rev', 'town', townWeeklyRevenue(season));
@@ -4267,6 +4319,7 @@ function renovate(kind, key) {
   const f = facObj(kind, key); const c = renovateCost(kind, key);
   if (c <= 0 || G.fin.cash < c) return false;
   book('exp', 'capex', c); G.fin.capexY = (G.fin.capexY || 0) + c; f.cond = 100;
+  if (typeof opsTouch === 'function') opsTouch();
   addNews('biz', `${facDef(kind, key).n}を改修し、設備が新品同様になりました`, { tid: G.user.tid });
   return true;
 }
@@ -4563,6 +4616,427 @@ function townWeekly() {
   townStageCheck();
   tw.attach = clamp(tw.attach + adEffect('attach') + BLD_EFFECT('attach') * 0.004 + tw.cells.filter(c => c.pv && PRIV_BLD[c.pv.k].attach).length * 0.004 - (tw.attach - 30) * 0.002 - Math.max(0, tw.attach - 60) * 0.004, 0, 100);
   uT().fans += tw.stat.fans * 0.05;
+}
+
+/* =========================================================
+   チーム運営：遠征の手配・医療・体づくり・食事・生活支援・分析
+   機器の購入・球団行事・選手ごとの個別ケア
+   ・すべて「標準」なら、これまでと同じ費用・同じ効果になる
+     （その他の経費から標準の運営費を差し引き、効果は標準との差だけを加える）
+   ・効果は自球団だけにかかる（他球団は標準の扱い）
+   G.ops = { plan: {項目: 段階}, eq: {機器: {age, farm, old}}, care: [選手ID],
+             ev: { last: {行事: 通算週}, log: [] }, buff: [{k, wk, fx}],
+             road: { cur, std, loc, costW, y: { km, legs, nights, cost, tz, max } }, ver }
+   ========================================================= */
+
+/* ---------- 本拠地の位置（緯度・経度・UTCとの時差） ---------- */
+const CITY_GEO = {
+  '東京': [35.68, 139.77, 9], '大阪': [34.69, 135.50, 9], '名古屋': [35.18, 136.91, 9], '横浜': [35.44, 139.64, 9],
+  '新潟': [37.92, 139.04, 9], '静岡': [34.98, 138.38, 9], '札幌': [43.06, 141.35, 9], '仙台': [38.27, 140.87, 9],
+  '福岡': [33.59, 130.40, 9], '京都': [35.01, 135.77, 9], '金沢': [36.56, 136.66, 9], '沖縄': [26.21, 127.68, 9],
+  'ニューヨーク': [40.71, -74.01, -5], 'ボストン': [42.36, -71.06, -5], 'トロント': [43.65, -79.38, -5], 'ボルチモア': [39.29, -76.61, -5],
+  'タンパ': [27.95, -82.46, -5], 'シカゴ': [41.88, -87.63, -6], 'クリーブランド': [41.50, -81.69, -5], 'デトロイト': [42.33, -83.05, -5],
+  'カンザスシティ': [39.10, -94.58, -6], 'ミネアポリス': [44.98, -93.27, -6], 'ヒューストン': [29.76, -95.37, -6], 'シアトル': [47.61, -122.33, -8],
+  'アナハイム': [33.84, -117.91, -8], 'ラスベガス': [36.17, -115.14, -8], 'ダラス': [32.78, -96.80, -6], 'フィラデルフィア': [39.95, -75.17, -5],
+  'アトランタ': [33.75, -84.39, -5], 'マイアミ': [25.76, -80.19, -5], 'ワシントン': [38.91, -77.04, -5], 'ミルウォーキー': [43.04, -87.91, -6],
+  'セントルイス': [38.63, -90.20, -6], 'シンシナティ': [39.10, -84.51, -5], 'ピッツバーグ': [40.44, -79.99, -5], 'ロサンゼルス': [34.05, -118.24, -8],
+  'サンフランシスコ': [37.77, -122.42, -8], 'サンディエゴ': [32.72, -117.16, -8], 'フェニックス': [33.45, -112.07, -7], 'デンバー': [39.74, -104.99, -7]
+};
+const REGION_GEO_NPB = [[40.5, 141.0, 9], [35.8, 139.7, 9], [36.2, 137.5, 9], [34.7, 135.5, 9], [34.2, 133.0, 9], [32.5, 130.6, 9]];
+const REGION_GEO_MLB = [[41.0, -75.0, -5], [31.0, -83.0, -5], [42.0, -89.0, -6], [31.0, -96.0, -6], [37.0, -117.0, -8], [19.0, -70.0, -5]];
+function teamGeo(tid) {
+  const T = G.teams[tid]; const d = TEAM_DEFS[tid];
+  if (T && CITY_GEO[T.city]) return CITY_GEO[T.city];
+  if (d && CITY_GEO[d.city] && (!T || T.region == null || T.region === d.region)) return CITY_GEO[d.city];
+  const R = LG.mlb ? REGION_GEO_MLB : REGION_GEO_NPB;
+  return R[T ? T.region : 0] || R[0];
+}
+function geoDist(a, b) {
+  const r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r;
+  const s = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+/* 移動1回ぶん（道のりは直線距離の1.15倍とみなす） */
+function legOf(from, to) {
+  const a = teamGeo(from), b = teamGeo(to);
+  return { f: from, t: to, km: Math.round(geoDist(a, b) * 1.15), tz: Math.abs(a[2] - b[2]) };
+}
+
+/* ---------- 運営プラン ---------- */
+const OPS_GROUPS = [
+  { k: 'travel', n: '遠征の手配', d: '移動・宿泊・日程を決めます。費用は移動の距離と宿泊の数で決まり、遠征の疲れを通して調子・やる気・故障に効きます。' },
+  { k: 'body', n: '医療・体づくり・食事', d: '故障の予防と回復、成長、ベテランの衰えに効きます。' },
+  { k: 'life', n: '生活とメンタル', d: 'やる気と調子の波、海外から来た選手のなじみ方に効きます。' },
+  { k: 'org', n: '2軍と分析', d: '2軍の育成環境と、データ分析の部門です。' }
+];
+/* c: [日本版, メジャー版] の年間費用（段階ごと）。fx: 標準と比べた効果 */
+const OPS = {
+  tr: { g: 'travel', n: '移動手段', trip: true, lv: [
+    { n: ['エコノミー移動', '格安チャーター'], d: ['新幹線の普通車と飛行機のエコノミー席。安いが疲れがたまる', '深夜・早朝の便が中心の安いチャーター機。疲れがたまる'] },
+    { n: ['グリーン車・上位席', 'チャーター機'], d: ['新幹線はグリーン車、飛行機は上位の席', '試合後すぐに飛べるチャーター機'] },
+    { n: ['長距離は貸切機', 'フルフラット機'], d: ['500km以上の移動は貸切機。遠い遠征ほど楽になる', '全席を横になれる座席にした大型機。機内でよく眠れる'] },
+    { n: ['すべて貸切', '専用機のリース'], d: ['近い遠征も貸切のバスや車両で移動する', '同じ機体と乗員を1年間確保し、出発の時刻も自由に決める'] }
+  ] },
+  ht: { g: 'travel', n: '宿泊', trip: true, lv: [
+    { n: 'ビジネスホテル', d: ['若手は相部屋。食事は各自でとる', '郊外の中級ホテル。食事は各自でとる'] },
+    { n: ['シティホテル', '一流ホテル'], d: ['全員が個室の定宿。食事会場つき', '全員が個室。決まった額の食事手当（ミールマネー）を出す'] },
+    { n: '高級ホテル', d: ['リカバリールームとトレーナー室を用意する', 'リカバリールームとトレーナー室を用意し、食事手当も上乗せする'] },
+    { n: '最高級ホテル', d: 'フロアを貸し切り、専用の食事と治療室を用意する' }
+  ] },
+  sc: { g: 'travel', n: '移動の日程', trip: true, lv: [
+    { n: '試合後すぐ移動', d: '遠征の最終戦のあと、その夜のうちに帰って宿泊費を浮かせる。深夜の移動で疲れやすい' },
+    { n: '翌朝に移動', d: '試合の翌朝に出発する' },
+    { n: '前日入り', d: '移動日のうちに次の街へ入り、体を整える。宿泊が増える' }
+  ] },
+  md: { g: 'body', n: 'メディカル体制', cat: 'medical', c: [[3000, 6000, 9500, 15000], [4500, 9000, 18000, 31000]], lv: [
+    { n: '最小限', d: 'トレーナー中心。専門医には必要なときだけ診てもらう', fx: { inj: 1.10, rec: -0.06 } },
+    { n: '標準', d: 'トレーナーと理学療法士、提携病院のチームドクター' },
+    { n: '充実', d: 'チームドクターが常駐し、理学療法士とマッサージ師を増やす', fx: { inj: 0.94, rec: 0.07 } },
+    { n: '最高峰', d: '各分野の専門医と組み、24時間の治療体制をつくる', fx: { inj: 0.90, rec: 0.12 } }
+  ] },
+  cd: { g: 'body', n: '体づくり・負荷管理', cat: 'medical', c: [[2000, 4000, 7000, 11000], [3000, 6000, 13000, 22000]], lv: [
+    { n: '最小限', d: '筋力トレーニングは各自に任せる', fx: { inj: 1.05, decl: 1.06, fat: -0.3, kxA: { pow: 0.97, spd: 0.97, arm: 0.97, vel: 0.97, sta: 0.97 } } },
+    { n: '標準', d: '筋力・体力の専門コーチが全体の練習を見る' },
+    { n: '充実', d: '専門コーチを増やし、選手ごとに練習の量を管理する', fx: { inj: 0.95, decl: 0.93, fat: 0.3, kxA: { pow: 1.03, spd: 1.03, arm: 1.03, vel: 1.03, sta: 1.04 } } },
+    { n: '最高峰', d: 'スポーツ科学の部門を置き、全選手の負荷を毎日数値で管理する', fx: { inj: 0.92, decl: 0.87, fat: 0.6, kxA: { pow: 1.05, spd: 1.05, arm: 1.05, vel: 1.05, sta: 1.07 } } }
+  ] },
+  nu: { g: 'body', n: '食事・栄養', cat: 'meal', c: [[1200, 3000, 5000, 8000], [1500, 4000, 9000, 15000]], lv: [
+    { n: '各自に任せる', d: '球場で出るのは弁当くらい', fx: { grow: 0.98, inj: 1.04, formUp: -0.006, road: 1.06 } },
+    { n: '標準', d: '球場とキャンプで食事を出す' },
+    { n: '専属シェフ', d: ['1軍・2軍・寮に専属のシェフと管理栄養士を置く', 'メジャーとマイナーの全階層に専属のシェフと栄養士を置く'], fx: { grow: 1.02, inj: 0.97, formUp: 0.004, decl: 0.97, road: 0.95 } },
+    { n: '個別の栄養プラン', d: '血液検査をもとに一人ずつ献立を作り、遠征にもシェフが同行する', fx: { grow: 1.035, inj: 0.95, formUp: 0.008, decl: 0.94, road: 0.9 } }
+  ] },
+  mn: { g: 'life', n: 'メンタルサポート', cat: 'support', c: [[0, 1000, 2000, 3500], [0, 1500, 4000, 7000]], lv: [
+    { n: 'なし', d: '心のケアは各自に任せる', fx: { formUp: -0.006, slump: -0.03, mor: -0.8 } },
+    { n: '相談窓口', d: '外部のカウンセラーと契約し、希望する選手が相談できる' },
+    { n: 'メンタルコーチ', d: 'メンタルコーチが常駐し、不振の選手に付き添う', fx: { formUp: 0.006, slump: 0.04, vol: 0.96, mor: 0.5 } },
+    { n: 'スポーツ心理チーム', d: '心理の専門家が選手ごとにプログラムを作る', fx: { formUp: 0.01, slump: 0.06, vol: 0.93, mor: 1 } }
+  ] },
+  lf: { g: 'life', n: '生活・家族の支援', cat: 'support', c: [[1000, 2000, 3500, 6000], [1500, 3000, 6500, 11000]], lv: [
+    { n: '最小限', d: '通訳と住まい探しは最低限', fx: { adapt: 0.8, mor: -0.8 } },
+    { n: '標準', d: '通訳と住まいの手配、家族席の用意' },
+    { n: '充実', d: '専任の通訳、家族ラウンジと託児室、引っ越しの手配', fx: { adapt: 1.3, mor: 0.6 } },
+    { n: '最高峰', d: '暮らし全般の担当者を付け、家族の遠征同行も手配する', fx: { adapt: 1.6, mor: 1.2, road: 0.96 } }
+  ] },
+  fm: { g: 'org', n: '2軍の育成環境', cat: 'farmops', c: [[4800, 8000, 12000, 17000], [12000, 20000, 34000, 52000]], lv: [
+    { n: '最小限', d: ['2軍の試合と寮の運営だけ', '規定どおりの住まいと食事、試合の運営だけ'], fx: { farm: 0.94, injF: 1.08, morF: -2 } },
+    { n: '標準', d: ['2軍の試合・練習と寮の運営', 'マイナー各階層の運営と、住まい・食事の提供'] },
+    { n: '充実', d: ['3軍をつくり、2軍・3軍のコーチと栄養士を増やす', '全階層に栄養士と筋力コーチ、打撃・投球の解析機器を置く'], fx: { farm: 1.06, injF: 0.94, morF: 1.5 } },
+    { n: '最高峰', d: ['育成の専任スタッフが一人ずつ練習計画を作る', '全階層に専任のコーディネーターを置き、一人ずつ育成計画を作る'], fx: { farm: 1.11, injF: 0.9, morF: 3 } }
+  ] },
+  an: { g: 'org', n: '分析・研究部門', cat: 'analysis', c: [[2000, 4000, 7000, 11000], [4000, 8000, 17000, 28000]], lv: [
+    { n: '最小限', d: 'スコアラーの映像と記録だけ', fx: { tac: -0.12, grow: 0.99 } },
+    { n: '標準', d: 'アナリストが相手の傾向と自軍のデータをまとめる' },
+    { n: '充実', d: 'データサイエンティストを増やし、起用と練習の提案まで行う', fx: { tac: 0.12, grow: 1.015 } },
+    { n: '最高峰', d: '研究部門を置き、独自の解析システムで起用と育成を支える', fx: { tac: 0.22, grow: 1.03 } }
+  ] }
+};
+const OPS_STD = 1;
+function lgPick(x) { return Array.isArray(x) ? x[LG.mlb ? 1 : 0] : x; }
+function opsTierCost(k, lv) { const d = OPS[k]; return d.c ? d.c[LG.mlb ? 1 : 0][lv] : 0; }
+function opsPlan() { return G.ops ? G.ops.plan : {}; }
+/* 標準の運営費（その他の経費から差し引く分） */
+function opsStdYear() { let s = 0; for (const k in OPS) if (OPS[k].c) s += opsTierCost(k, OPS_STD); return s; }
+function opsPlanYear() { const P = opsPlan(); let s = 0; for (const k in OPS) if (OPS[k].c) s += opsTierCost(k, P[k] != null ? P[k] : OPS_STD); return s; }
+
+/* ---------- 遠征：費用と疲れ ---------- */
+const TRAVEL = {
+  npb: { leg: [55, 0.13], night: 110, k: 1.48 },
+  mlb: { leg: [83, 0.04], night: 67, k: 2.0 }
+};
+const HT_COST_L = { npb: [0.65, 1, 1.35, 1.8], mlb: [0.6, 1, 1.5, 2.2] }, HT_FAT = [1.25, 1, 0.85, 0.75], HT_MOR = [-0.8, 0, 0.4, 0.8];
+const SC_FAT = [1.2, 1, 0.8];
+/* 遠征の疲れ：遠征先で1日ごとに day ずつたまり、移動でもたまる。本拠地の試合の日は home 倍、休みの日は off（遠征先では offAway）倍に減る */
+const ROAD = { day: 1.0, home: 0.86, off: 0.75, offAway: 0.88 };
+/* 標準と比べた遠征の疲れ1あたりの効果（故障・調子・やる気） */
+const ROAD_FX = { inj: 0.004, form: 0.0006, mor: 0.025 };
+function travelK() { return TRAVEL[LG.mlb ? 'mlb' : 'npb']; }
+function eqOwned(k) { return !!(G.ops && G.ops.eq[k]); }
+/* 移動手段ごとの費用の倍率（日本版の「長距離は貸切機」は500km以上だけ貸切） */
+function trCostMul(tier, km) { if (LG.mlb) return [0.8, 1, 1.35, 1.8][tier]; return [0.75, 1, km >= 500 ? 1.8 : 1, km >= 500 ? 1.8 : 1.4][tier]; }
+function trFatMul(tier, km) { if (LG.mlb) return [1.2, 1, 0.82, 0.7][tier]; return [1.25, 1, km >= 500 ? 0.72 : 1, km >= 500 ? 0.72 : 0.8][tier]; }
+function legBase(L) { const c = travelK(); return (c.leg[0] + c.leg[1] * L.km) * c.k; }
+function legFatBase(L) { return 2 + L.km / (LG.mlb ? 800 : 450) + L.tz * 1.2; }
+/* 移動1回の費用と疲れ（P＝運営プラン。専用バス・専用機を持っていれば使う） */
+function legCost(L, P) {
+  let c = legBase(L) * trCostMul(P.tr, L.km);
+  if (eqOwned('plane')) c = Math.min(c, legBase(L) * 0.4);
+  else if (eqOwned('bus') && L.km < 500) c *= 0.8;
+  return c;
+}
+function legFat(L, P) {
+  let m = trFatMul(P.tr, L.km) * SC_FAT[P.sc];
+  if (eqOwned('plane')) m = Math.min(m, 0.62 * SC_FAT[P.sc]);
+  else if (eqOwned('bus') && L.km < 500) m = Math.min(m, 0.85 * SC_FAT[P.sc]);
+  return legFatBase(L) * m;
+}
+function nightCost(P) { const c = travelK(); return c.night * c.k * HT_COST_L[LG.mlb ? 'mlb' : 'npb'][P.ht]; }
+/* 日程の設定で増減する宿泊（すぐ移動＝帰りの移動で1泊減、前日入り＝遠征先へ向かう移動で0.6泊増） */
+function legNights(L, P, home) { if (P.sc === 0 && L.t === home && L.f !== home) return -1; if (P.sc === 2 && L.t !== home) return 0.6; return 0; }
+
+/* 今季の日程から、遠征の移動（区間）と宿泊を割り出す */
+function seasonTrips(tid) {
+  const S = G.sched; if (!S || !S.days || !S.days.length) return null;
+  const key = tid + ':' + G.year + ':' + S.days.length;
+  if (S._trips && S._trips.key === key) return S._trips;
+  let loc = tid; const legs = []; let away = 0, home = 0, off = 0;
+  for (const day of S.days) {
+    const g = day.find(x => x.h === tid || x.a === tid);
+    if (!g) { off++; continue; }
+    if (g.h !== loc) { legs.push(legOf(loc, g.h)); loc = g.h; }
+    if (g.h === tid) home++; else away++;
+  }
+  if (loc !== tid) legs.push(legOf(loc, tid));
+  const r = { key, legs, away, home, off, km: sum(legs, l => l.km), tz: legs.filter(l => l.tz >= 2).length, max: legs.reduce((m, l) => Math.max(m, l.km), 0) };
+  S._trips = r; return r;
+}
+/* 1シーズンの遠征費の見込み（P＝運営プラン。省略時はいまの設定） */
+function seasonTravelCost(P, tid) {
+  tid = tid == null ? G.user.tid : tid; P = Object.assign({}, opsPlan(), P || {});
+  const tr = seasonTrips(tid); if (!tr) return 0;
+  let nights = tr.away; let c = 0;
+  for (const L of tr.legs) { c += legCost(L, P); nights += legNights(L, P, tid); }
+  return c + Math.max(0, nights) * nightCost(P);
+}
+/* 1シーズンの遠征の疲れ（標準＝1） */
+function seasonRoadRatio(P) {
+  P = Object.assign({}, opsPlan(), P || {}); const tr = seasonTrips(G.user.tid); if (!tr) return 1;
+  const fx = opsFx();
+  let a = tr.away * ROAD.day * HT_FAT[P.ht], b = tr.away * ROAD.day;
+  for (const L of tr.legs) { a += legFat(L, P); b += legFatBase(L); }
+  return a * fx.road / Math.max(1, b);
+}
+function inSeason() { const t = curTurn(); return t >= SEASON_START && t <= MAKEUP_TURN; }
+/* 標準の手配と比べた遠征の疲れ（マイナスなら標準より楽）。シーズン中だけ */
+function roadDelta() { const O = G.ops; if (!O || !inSeason()) return 0; return clamp(O.road.cur - O.road.std, -40, 40); }
+/* 1日ぶんの遠征（その日の試合の前に呼ぶ。試合がなければ休養日） */
+function opsDay(dayGames) {
+  const O = G.ops; if (!O) return;
+  const uid = G.user.tid; const R = O.road; const P = O.plan; const Y = R.y;
+  if (R.loc == null) R.loc = uid;
+  const g = dayGames && dayGames.find(x => x.h === uid || x.a === uid);
+  if (!g) { const r = R.loc === uid ? ROAD.off : ROAD.offAway; R.cur *= r; R.std *= r; return; }
+  const fx = opsFx();
+  if (g.h !== R.loc) {
+    const L = legOf(R.loc, g.h);
+    const c = legCost(L, P) + legNights(L, P, uid) * nightCost(P);
+    R.costW += c; Y.cost += c; Y.km += L.km; Y.legs++; if (L.tz >= 2) Y.tz++; Y.max = Math.max(Y.max, L.km);
+    R.cur += legFat(L, P) * fx.road; R.std += legFatBase(L);
+    R.loc = g.h;
+  }
+  if (g.h === uid) { R.cur *= ROAD.home; R.std *= ROAD.home; }
+  else { const c = nightCost(P); R.costW += c; Y.cost += c; Y.nights++; R.cur += ROAD.day * HT_FAT[P.ht] * fx.road; R.std += ROAD.day; }
+  R.cur = Math.min(100, R.cur); R.std = Math.min(100, R.std);
+}
+
+/* ---------- 機器 ---------- */
+const EQUIP_GROUPS = [['bat', '打撃'], ['pit', '投球'], ['body', '体づくり・回復'], ['life', '生活・移動']];
+/* p: 購入価格 [日本版, メジャー版]、up: 年間の保守費、life: 耐用年数、farm: 2軍にも置ける */
+const EQUIP = {
+  radar: { g: 'bat', n: '弾道測定器', d: '投球の回転と、打球の速さ・角度をレーダーで測る', p: [2500, 1200], up: [250, 120], life: 6, farm: true, fx: { kx: { con: 1.015, pow: 1.03, vel: 1.02, brk: 1.025 } } },
+  pmach: { g: 'bat', n: '変化球マシン', d: '相手投手の球筋をそのまま再現するピッチングマシン', p: [5000, 2500], up: [600, 300], life: 5, farm: true, fx: { kx: { con: 1.05, eye: 1.04 } } },
+  vr: { g: 'bat', n: 'VR打撃練習', d: 'ゴーグルの中で相手投手の球を何百球も見ておく', p: [600, 300], up: [150, 80], life: 4, farm: true, fx: { kx: { eye: 1.05, con: 1.01 } } },
+  swing: { g: 'bat', n: 'スイング解析センサー', d: 'バットに付けたセンサーでスイングの速さと軌道を測る', p: [250, 120], up: [50, 25], life: 3, farm: true, fx: { kx: { pow: 1.02, con: 1.02 } } },
+  hscam: { g: 'pit', n: '高速度カメラ', d: '1秒に数千コマで指先とボールの回転を撮り、変化球を磨く', p: [1200, 600], up: [100, 50], life: 5, farm: true, fx: { kx: { brk: 1.05, ctl: 1.03 } } },
+  mocap: { g: 'pit', n: '動作解析システム', d: '球場のカメラで全投手のフォームを毎試合解析し、肩・ひじの異変を早く見つける', p: [8000, 3500], up: [800, 350], life: 7, fx: { injP: 0.9, kx: { vel: 1.02, ctl: 1.02 } } },
+  force: { g: 'pit', n: '床反力計', d: '踏み込む力を測り、球速とパワーにつなげる', p: [1500, 700], up: [100, 50], life: 8, farm: true, fx: { kx: { vel: 1.03, pow: 1.03, spd: 1.02 } } },
+  hypox: { g: 'body', n: '低酸素トレーニング室', d: '高地と同じ空気の部屋で心肺を鍛える', p: [3000, 1300], up: [200, 90], life: 10, fx: { kx: { sta: 1.07, spd: 1.01 }, fat: 0.1 } },
+  wear: { g: 'body', n: 'ウェアラブル端末', d: '練習と試合の負荷、心拍、睡眠を全員分記録して無理を防ぐ', p: [1500, 800], up: [500, 250], life: 4, fx: { inj: 0.96, fat: 0.2 } },
+  cryo: { g: 'body', n: '冷却療法室', d: '零下100度の部屋で炎症を抑え、疲れを早く抜く', p: [2500, 1000], up: [250, 100], life: 8, fx: { fat: 0.4, rec: 0.02 } },
+  hyper: { g: 'body', n: '高気圧酸素カプセル', d: 'たくさんの酸素を体に取り込み、けがの治りを早める', p: [1500, 600], up: [150, 60], life: 8, fx: { rec: 0.04 } },
+  pool: { g: 'body', n: 'リハビリプール', d: '水中トレッドミルつき。けが人も体を動かしながら戻れる', p: [6000, 2500], up: [400, 150], life: 12, fx: { rec: 0.06, decl: 0.97 } },
+  sleep: { g: 'life', n: '睡眠ルーム', d: '球場に仮眠カプセルを置き、デーゲームの前や遠征明けに休む', p: [1000, 400], up: [100, 40], life: 6, fx: { formUp: 0.004, fat: 0.2, road: 0.95 } },
+  lounge: { g: 'life', n: '選手ラウンジ', d: 'ゲームや映画を楽しめる、選手だけのくつろぎの場所', p: [1500, 800], up: [150, 80], life: 8, fx: { mor: 0.6 } },
+  family: { g: 'life', n: '家族ラウンジ・託児室', d: '試合中に家族が過ごせる部屋と、子どもを預かる部屋', p: [1200, 600], up: [100, 50], life: 10, fx: { mor: 0.4, adapt: 1.1 } },
+  bus: { g: 'life', n: 'チーム専用バス', lg: 'npb', d: '500km未満の遠征は、座席を広くとった専用バスで移動する', p: [6000, 0], up: [600, 0], life: 10, fx: {}, road: '近い遠征の疲れ−15%・移動費−20%' },
+  plane: { g: 'life', n: 'チーム専用機', lg: 'mlb', d: '自前の機体ですべての遠征を移動する。チャーター代がいらなくなる', p: [0, 200000], up: [0, 18000], life: 20, fx: {}, road: '移動の疲れ−38%・移動費−60%' }
+};
+function eqList() { return Object.keys(EQUIP).filter(k => !EQUIP[k].lg || EQUIP[k].lg === LG.mode); }
+function eqPrice(k, farm) { const d = EQUIP[k]; const p = lgPick(d.p); return Math.round(farm ? p * 0.6 : p); }
+function eqUpkeep(k, farm) { const d = EQUIP[k]; const u = lgPick(d.up); return Math.round(u * (farm ? 1.6 : 1)); }
+function eqAgeY(e) { return (e.age || 0) / 48; }
+/* 耐用年数を過ぎると、1年ごとに効き目が2割ずつ落ちる（最低4割） */
+function eqEff(k) { const e = G.ops.eq[k]; if (!e) return 0; const over = eqAgeY(e) - EQUIP[k].life; return over <= 0 ? 1 : Math.max(0.4, 1 - Math.ceil(over) * 0.2); }
+function eqUpkeepYear() { let s = 0; for (const k in G.ops.eq) if (EQUIP[k]) s += eqUpkeep(k, G.ops.eq[k].farm); return s; }
+function eqCan(k, farm) {
+  const d = EQUIP[k]; if (!d || (d.lg && d.lg !== LG.mode)) return { ok: false, why: 'この機器は使えません' };
+  const e = G.ops.eq[k];
+  if (farm && !d.farm) return { ok: false, why: '2軍には置けません' };
+  if (e && !farm) return { ok: false, why: '導入済みです' };
+  if (e && farm && e.farm) return { ok: false, why: '2軍にも導入済みです' };
+  const c = eqPrice(k, farm && !!e ? true : false) + (!e && farm ? eqPrice(k, true) : 0);
+  if (G.fin.cash < c) return { ok: false, why: '資金が足りません', cost: c };
+  return { ok: true, cost: c };
+}
+/* 導入する（farm=true なら2軍にも置く。導入済みなら2軍への追加） */
+function eqBuy(k, farm) {
+  const c = eqCan(k, farm); if (!c.ok) return c;
+  const d = EQUIP[k]; const e = G.ops.eq[k];
+  book('exp', 'capex', c.cost); G.fin.capexY = (G.fin.capexY || 0) + c.cost;
+  if (e) e.farm = true; else G.ops.eq[k] = { age: 0, farm: !!farm, y: G.year };
+  opsTouch();
+  addNews('biz', e ? `${d.n}を2軍にも導入しました（${fmtOku(c.cost)}）` : `${d.n}を導入しました（${fmtOku(c.cost)}${farm ? '・2軍にも設置' : ''}）`, { tid: G.user.tid });
+  return { ok: true, cost: c.cost };
+}
+function eqRenewCost(k) { const e = G.ops.eq[k]; if (!e) return 0; return Math.round((eqPrice(k) + (e.farm ? eqPrice(k, true) : 0)) * 0.7); }
+function eqRenew(k) {
+  const e = G.ops.eq[k]; if (!e) return false; const c = eqRenewCost(k);
+  if (G.fin.cash < c) return false;
+  book('exp', 'capex', c); G.fin.capexY = (G.fin.capexY || 0) + c;
+  e.age = 0; e.old = false; opsTouch();
+  addNews('biz', `${EQUIP[k].n}を新しくしました（${fmtOku(c)}）`, { tid: G.user.tid });
+  return true;
+}
+function eqSell(k) { if (!G.ops.eq[k]) return; delete G.ops.eq[k]; opsTouch(); addNews('biz', `${EQUIP[k].n}を手放しました`, { tid: G.user.tid }); }
+
+/* ---------- 選手ごとの個別ケア ---------- */
+const CARE_MAX = 5;
+function careCost() { return LG.mlb ? 900 : 1500; }
+function careHas(pid) { return !!(G.ops && G.ops.care.includes(pid)); }
+function careList() { return G.ops ? G.ops.care.map(id => P_(id)).filter(p => p && p.team === G.user.tid) : []; }
+function careCostYear() { return G.ops ? G.ops.care.length * careCost() : 0; }
+function careAdd(pid) {
+  const O = G.ops; const p = P_(pid);
+  if (!p || p.team !== G.user.tid) return { ok: false, why: '自球団の選手ではありません' };
+  if (O.care.includes(pid)) return { ok: false, why: 'すでに担当がついています' };
+  if (O.care.length >= CARE_MAX) return { ok: false, why: `個別ケアは${CARE_MAX}人までです` };
+  O.care.push(pid); opsTouch(); return { ok: true };
+}
+function careDel(pid) { const O = G.ops; O.care = O.care.filter(x => x !== pid); opsTouch(); }
+const CARE_FX = { inj: 0.8, decl: 0.85, rec: 0.12, mor: 2 };
+
+/* ---------- 球団行事 ---------- */
+/* w: 実施できる時期（週の番号。0＝1月第1週）、once: 年1回、cool: 次に実施できるまでの週数 */
+const TEAM_EVENTS = {
+  jishu: { n: '自主トレの費用補助', d: '1月の自主トレに球団のトレーナーと施設を貸し出す。1月の4週間、成長が上がる', c: [3000, 4000], w: [0, 1], once: true, buff: { wk: 4, fx: { grow: 1.15 } }, fxs: '1月の成長+15%' },
+  caravan: { n: ['ファン感謝の集い', 'ファンフェスト'], d: '選手がファンの前でトークショーやサイン会を開き、新しいシーズンを盛り上げる', c: [1500, 3000], w: [0, 7], once: true, fans: 2, goods: [3, 0.15], pop: 0.3, fxs: 'ファン+2万人・グッズ売上3週間+15%' },
+  rally: { n: '開幕前の決起集会', d: 'オーナーや後援会も招き、開幕へ向けて気持ちを一つにする', c: [600, 1200], w: [8, 10], once: true, mor: 6, pop: 0.3, fxs: 'やる気+6・人気+0.3' },
+  family: { n: 'ファミリーデー', d: '選手の家族を球場に招き、試合前のグラウンドで交流する', c: [400, 600], w: [12, 34], cool: 8, mor: 4, fans: 0.3, fxs: 'やる気+4（8週ごとに開ける）' },
+  famtrip: { n: ['家族同行の遠征', 'ファミリートリップ'], d: '選手の家族の旅費を球団が持ち、遠征に同行してもらう', c: [2500, 5000], w: [12, 34], once: true, mor: 7, fxs: 'やる気+7' },
+  refresh: { n: 'オールスター休みのリフレッシュ', d: '休み中に温泉地やリゾートで体を休め、後半戦に備える', c: [1500, 3000], asg: true, once: true, road: true, fat: 25, buff: { wk: 3, fx: { formUp: 0.03 } }, fxs: '遠征の疲れが抜ける・3週間調子が上向きやすい' },
+  charity: { n: '地域貢献活動', d: '病院への訪問や野球教室、チャリティーに選手が参加する', c: [400, 600], w: [0, 47], cool: 4, attach: 1.5, pop: 0.1, mor: 1, fxs: '地域の愛着+1.5・人気+0.1・やる気+1（4週ごと）' },
+  party: { n: '納会・慰労会', d: 'シーズンの労をねぎらい、裏方も含めて一年を振り返る', c: [500, 800], w: [36, 41], once: true, mor: 4, fxs: 'やる気+4' },
+  fanfest: { n: 'ファン感謝デー', d: '本拠地にファンを招き、選手との交流や紅白戦を行う', c: [2000, 3000], w: [40, 44], once: true, pop: 1, fans: 3, attach: 2, fxs: '人気+1・ファン+3万人・地域の愛着+2' },
+  bonding: { n: 'チームづくりの合宿', d: '外部の講師を招き、コーチと主力選手が来季のチームづくりを話し合う', c: [1200, 2500], w: [41, 47], once: true, mor: 3, buff: { wk: 14, fx: { vol: 0.92 } }, fxs: 'やる気+3・14週間調子の波が小さい' },
+  vtrip: { n: ['優勝旅行', '優勝リングと祝賀会'], d: ['選手と家族を南の島へ招待し、1年の労をねぎらう', '記念の優勝リングを作り、選手と家族、裏方を招いて祝う'], c: [15000, 12000], w: [38, 47], once: true, champ: true, mor: 10, pop: 0.8, fxs: 'やる気+10・人気+0.8' }
+};
+function absTurn() { return G.year * 48 + curTurn(); }
+function teamEvWindow(k) { const e = TEAM_EVENTS[k]; return e.asg ? [LG.asgT - 1, LG.asgT] : e.w; }
+function teamEvCost(k) { return lgPick(TEAM_EVENTS[k].c); }
+function userChampThisYear() { const P = G.post; const u = G.user.tid; return !!(P && (P.champ === u || (P.lgChamp || []).includes(u))); }
+function teamEvStatus(k) {
+  const e = TEAM_EVENTS[k]; const O = G.ops; const t = curTurn(); const w = teamEvWindow(k);
+  const last = O.ev.last[k];
+  if (e.once && last != null && Math.floor(last / 48) === G.year) return { ok: false, why: '今年は実施済み', done: true };
+  if (e.cool && last != null && absTurn() - last < e.cool) return { ok: false, why: `あと${e.cool - (absTurn() - last)}週で開けます` };
+  if (e.champ && !(t >= SEASON_END && userChampThisYear())) return { ok: false, why: '優勝した年だけ開けます' };
+  if (t < w[0]) return { ok: false, why: `${Math.floor(w[0] / 4) + 1}月${w[0] % 4 + 1}週から`, later: true };
+  if (t > w[1]) return { ok: false, why: '今年の時期は過ぎました' };
+  const c = teamEvCost(k); if (G.fin.cash < c) return { ok: false, why: '資金が足りません' };
+  return { ok: true, cost: c };
+}
+function runTeamEvent(k) {
+  const st = teamEvStatus(k); if (!st.ok) return st;
+  const e = TEAM_EVENTS[k]; const O = G.ops; const T = uT();
+  book('exp', 'teamev', st.cost);
+  O.ev.last[k] = absTurn();
+  O.ev.log.unshift({ y: G.year, t: curTurn(), k }); if (O.ev.log.length > 24) O.ev.log.length = 24;
+  if (e.mor) for (const p of roster(T.id)) p.mor = clamp(p.mor + e.mor * (p.lv === 1 ? 1 : 0.5), 0, 100);
+  if (e.pop) T.pop = clamp(T.pop + e.pop, 0, 99);
+  if (e.fans) T.fans += e.fans;
+  if (e.attach) G.town.attach = clamp(G.town.attach + e.attach, 0, 100);
+  if (e.goods) goodsBuzz(e.goods[0], e.goods[1]);
+  if (e.road) O.road.cur = Math.min(O.road.cur, O.road.std * 0.3);
+  if (e.fat) for (const p of roster(T.id)) if (!isP(p)) p.fat = Math.max(0, (p.fat || 0) - e.fat);
+  if (e.buff) { O.buff = O.buff.filter(b => b.k !== k); O.buff.push({ k, wk: e.buff.wk, fx: e.buff.fx }); }
+  opsTouch();
+  addNews('biz', `${lgPick(e.n)}を開きました（${fmtOku(st.cost)}）`, { tid: T.id });
+  return { ok: true, cost: st.cost };
+}
+
+/* ---------- 効果のまとめ ---------- */
+const FX_MUL = ['grow', 'farm', 'f3', 'y20', 'y23', 'decl', 'inj', 'injP', 'injF', 'vol', 'adapt', 'road'];
+const FX_ADD = ['rec', 'fat', 'formUp', 'slump', 'mor', 'morF', 'tac'];
+function fxBlank() { const f = { kx: {}, kxF: {} }; for (const k of FX_MUL) f[k] = 1; for (const k of FX_ADD) f[k] = 0; return f; }
+function fxAdd(f, s, sc, farm) {
+  if (!s) return f; sc = sc == null ? 1 : sc;
+  for (const k of FX_MUL) if (s[k] != null) f[k] *= 1 + (s[k] - 1) * sc;
+  for (const k of FX_ADD) if (s[k] != null) f[k] += s[k] * sc;
+  if (s.kx) for (const a in s.kx) { const m = 1 + (s.kx[a] - 1) * sc; f.kx[a] = (f.kx[a] || 1) * m; if (farm) f.kxF[a] = (f.kxF[a] || 1) * m; }
+  if (s.kxA) for (const a in s.kxA) { const m = 1 + (s.kxA[a] - 1) * sc; f.kx[a] = (f.kx[a] || 1) * m; f.kxF[a] = (f.kxF[a] || 1) * m; }
+  return f;
+}
+/* 新しいチーム施設（クラブハウス・リカバリーセンター・育成アカデミー）の効果 */
+function newFacFx() {
+  const club = facMult('team', 'club'), rc = facMult('team', 'recov'), ac = facMult('team', 'acad');
+  return { mor: club * 0.4, vol: 1 - club * 0.015, fat: rc * 0.2, rec: rc * 0.015, inj: 1 - rc * 0.012, f3: 1 + ac * 0.05, y20: 1 + ac * 0.02 };
+}
+function fxPlan(f) { const P = opsPlan(); for (const k in OPS) { const t = OPS[k].lv[P[k] != null ? P[k] : OPS_STD]; if (t && t.fx) fxAdd(f, t.fx); } return f; }
+function fxEquip(f) { for (const k in G.ops.eq) if (EQUIP[k]) fxAdd(f, EQUIP[k].fx, eqEff(k), G.ops.eq[k].farm); return f; }
+function fxBuff(f) { for (const b of G.ops.buff || []) fxAdd(f, b.fx); return f; }
+/* 自球団にかかる効果の合計（週ごとにまとめて計算する） */
+function opsFx() {
+  const O = G.ops; if (!O) return fxBlank();
+  const key = G.year * 100 + curTurn() + ':' + (O.ver || 0);
+  if (O._fx && O._fxK === key) return O._fx;
+  const f = fxBlank(); fxPlan(f); fxEquip(f); fxAdd(f, newFacFx()); fxBuff(f);
+  O._fx = f; O._fxK = key; return f;
+}
+function opsTouch() { if (G.ops) { G.ops.ver = (G.ops.ver || 0) + 1; G.ops._fx = null; } }
+
+/* ---------- 毎週・毎年の処理 ---------- */
+function opsInit() {
+  const plan = {}; for (const k in OPS) plan[k] = OPS_STD;
+  return { plan, eq: {}, care: [], ev: { last: {}, log: [] }, buff: [], road: { cur: 0, std: 0, loc: null, costW: 0, y: opsYearBlank() }, ver: 0 };
+}
+function opsYearBlank() { return { km: 0, legs: 0, nights: 0, cost: 0, tz: 0, max: 0 }; }
+function opsEnsure() {
+  const fresh = !G.ops;
+  if (fresh) G.ops = opsInit();
+  const O = G.ops;
+  for (const k in OPS) if (O.plan[k] == null || !OPS[k].lv[O.plan[k]]) O.plan[k] = OPS_STD;
+  O.eq = O.eq || {}; O.care = O.care || []; O.ev = O.ev || { last: {}, log: [] }; O.ev.last = O.ev.last || {}; O.ev.log = O.ev.log || []; O.buff = O.buff || [];
+  O.road = O.road || { cur: 0, std: 0, loc: null, costW: 0 }; O.road.y = O.road.y || opsYearBlank();
+  for (const k in O.eq) if (!EQUIP[k]) delete O.eq[k];
+  for (const k in TEAM_FAC) if (!G.tfac[k]) G.tfac[k] = { lv: 0, cond: 100 };
+  // これまでのセーブを読み込んだとき：新しい画面の案内
+  if (fresh && G.user) notify('biz', '「チーム運営」が加わりました。遠征の手配・医療・食事・2軍の環境などにかけるお金を決められます（いまはすべて標準です）', { go: 'ops' });
+}
+function opsSet(k, lv) { if (!OPS[k] || !OPS[k].lv[lv]) return; G.ops.plan[k] = lv; opsTouch(); }
+/* 毎週の支払い（weeklyFinanceから） */
+function opsWeeklyFinance() {
+  const O = G.ops; if (!O) return;
+  for (const k in OPS) { const d = OPS[k]; if (d.cat) book('exp', d.cat, opsTierCost(k, O.plan[k]) / 48); }
+  book('exp', 'equip', eqUpkeepYear() / 48);
+  book('exp', 'medical', careCostYear() / 48);
+  if (O.road.costW) { book('exp', 'travel', O.road.costW); O.road.costW = 0; }
+}
+function opsWeekly() {
+  const O = G.ops; if (!O) return;
+  for (const k in O.eq) {
+    const e = O.eq[k]; e.age = (e.age || 0) + 1;
+    if (!e.old && eqAgeY(e) > EQUIP[k].life) { e.old = true; opsTouch(); notify('biz', `${EQUIP[k].n}が耐用年数を過ぎ、効き目が落ちはじめました。チーム運営の「機器」から新しくできます`, { go: 'ops' }); }
+  }
+  if (O.buff.length) { for (const b of O.buff) b.wk--; const n = O.buff.length; O.buff = O.buff.filter(b => b.wk > 0); if (O.buff.length !== n) opsTouch(); }
+  const n0 = O.care.length; O.care = O.care.filter(id => { const p = P_(id); return p && p.team === G.user.tid; }); if (O.care.length !== n0) opsTouch();
+  if (curTurn() === 38 && Math.floor((O.ev.last.vtrip == null ? -48 : O.ev.last.vtrip) / 48) !== G.year && userChampThisYear()) notify('biz', `優勝おめでとうございます。チーム運営の「球団行事」から${lgPick(TEAM_EVENTS.vtrip.n)}を開けます`, { go: 'ops' });
+}
+function opsSeasonStart() { const O = G.ops; if (!O) return; O.road.cur = 0; O.road.std = 0; O.road.loc = G.user.tid; }
+function opsNewYear() { const O = G.ops; if (!O) return; O.road.y = opsYearBlank(); O.road.cur = 0; O.road.std = 0; O.road.loc = G.user.tid; }
+
+/* ---------- まとめ ---------- */
+/* 1年の運営費（遠征費は日程からの見込み） */
+function opsYearCost() { return { plan: opsPlanYear(), equip: eqUpkeepYear(), care: careCostYear(), travel: seasonTravelCost() }; }
+function opsYearStd() { return { plan: opsStdYear(), travel: seasonTravelCost({ tr: 1, ht: 1, sc: 1 }) }; }
+/* テスト・調整用：運営プランをまとめて切り替える */
+function opsPreset(kind) {
+  opsEnsure(); const lv = kind === 'min' ? 0 : kind === 'max' || kind === 'plan' ? 3 : OPS_STD;
+  if (kind === 'travel') { G.ops.plan.tr = 3; G.ops.plan.ht = 3; G.ops.plan.sc = 2; opsTouch(); return; }
+  if (kind.startsWith('eq:')) { const g = kind.slice(3); for (const k of eqList()) if (EQUIP[k].g === g || k === g) G.ops.eq[k] = { age: 0, farm: !!EQUIP[k].farm, y: G.year }; opsTouch(); return; }
+  if (kind.startsWith('pl:')) { const k = kind.slice(3); G.ops.plan[k] = OPS[k].lv.length - 1; opsTouch(); return; }
+  for (const k in OPS) G.ops.plan[k] = Math.min(lv, OPS[k].lv.length - 1);
+  if (kind === 'max' || kind === 'eq') for (const k of eqList()) { G.ops.eq[k] = { age: 0, farm: !!EQUIP[k].farm, y: G.year }; }
+  opsTouch();
 }
 
 /* =========================================================
@@ -5603,6 +6077,7 @@ function growCtx(tid) {
     ctx.mult *= TRAIN_INT[G.user.train].grow;
     if (G.user.policy === 'dev') ctx.mult *= 1.10;
     ctx.mult *= 1 + facMult('team', 'gym') * 0.04 + facMult('team', 'analytics') * 0.02;
+    if (G.ops) { ctx.ox = opsFx(); ctx.mult *= ctx.ox.grow; }
     ctx.cBat = 0.75 + coach('bat') / 100 * 0.5; ctx.cPit = 0.75 + coach('pit') / 100 * 0.5; ctx.cFld = 0.75 + coach('fld') / 100 * 0.5;
     ctx.cFarm = 0.75 + coach('farm') / 100 * 0.5; ctx.cIk = 0.75 + coach('ikusei') / 100 * 0.5;
     ctx.fIndoor = 1 + facMult('team', 'indoor') * 0.04; ctx.fPen = 1 + facMult('team', 'bullpen') * 0.05;
@@ -5610,7 +6085,7 @@ function growCtx(tid) {
     if (t >= 4 && t <= 7 && G.camp) {
       const site = CAMP_SITES[G.camp.site], th = CAMP_THEMES[G.camp.theme], it = CAMP_INT[G.camp.int];
       ctx.camp = { site, th, it, guest: G.camp.guest };
-      ctx.mult *= site.grow * it.grow * (G.camp.guest ? 1.06 : 1);
+      ctx.mult *= site.grow * it.grow * (G.camp.guest ? 1.06 : 1) * (1 + facMult('team', 'spring') * 0.025);
     }
     if ((t === 41 || t === 42) && G.fallCamp && G.fallCamp.on) ctx.fall = G.fallCamp.theme;
   } else {
@@ -5639,12 +6114,16 @@ function growPlayer(p, ctx) {
   const base = 0.15 * (ctx.mult || 1) * per * morF * playF * season * (p.injW > 0 ? 0.3 : 1) * (p.gen ? 1.15 : 1) * (p.prac ? 0.94 : 1);
   const lvF = ctx.team == null ? 1 : p.lv === 1 ? 1 : p.lv === 2 ? (ctx.cFarm || 1) * (ctx.fFarm || 1) : (ctx.cIk || 1) * (ctx.fFarm || 1);
   const dorm = age <= 23 ? (ctx.fDorm || 1) : 1;
+  // チーム運営（2軍の環境・育成アカデミー・機器）の効果。自球団だけ
+  const ox = ctx.ox;
+  const oxF = ox ? (p.lv === 1 ? 1 : ox.farm * (p.lv === 3 ? ox.f3 : 1)) * (age <= 20 ? ox.y20 : 1) : 1;
+  const kxm = ox ? (p.lv === 1 ? ox.kx : ox.kxF) : null;
   let gain = 0;
   for (const k of keys) {
     const cur = p.a[k], cap = p.cap[k];
     if (ageMul > 0 && cur < cap) {
       const room = (cap - cur) / (k === 'vel' ? 4 : 15);
-      let inc = base * ageMul * Math.pow(clamp(room, 0, 1), 0.8) * rf(0.4, 1.6) * lvF * dorm;
+      let inc = base * ageMul * Math.pow(clamp(room, 0, 1), 0.8) * rf(0.4, 1.6) * lvF * dorm * oxF * ((kxm && kxm[k]) || 1);
       if (p.lv === 1) inc *= isP(p) ? (ctx.cPit || 1) * (ctx.fPen || 1) : (BAT_GRP[k] === 'bat' ? (ctx.cBat || 1) * (ctx.fIndoor || 1) : (ctx.cFld || 1));
       else if (isP(p)) inc *= ctx.fPen ? 1 + (ctx.fPen - 1) * 0.5 : 1;
       if (p.focus) inc *= p.focus === k ? 1.6 : 0.85;
@@ -5661,6 +6140,7 @@ function growPlayer(p, ctx) {
     if (age > g.p) {
       const yrs = age - g.p;
       let dec = (PHYS[k] ? 0.035 : 0.02) * Math.pow(yrs, 0.8) * rf(0.5, 1.5) * (ctx.season === 2 ? 0.5 : 1);
+      if (ox) dec *= ox.decl * (careHas(p.id) ? CARE_FX.decl : 1);
       if (k === 'vel') dec *= 0.35;
       p.a[k] = Math.max(k === 'vel' ? 118 + velOff() : 5, p.a[k] - dec);
       gain -= k === 'vel' ? dec * 2.5 : dec;
@@ -5675,7 +6155,7 @@ function weeklyDevelopment() {
     for (const p of roster(T.id)) {
       growPlayer(p, ctx);
       if (p.age <= 27 && chance(p.gen ? 0.0015 : 0.0005) && potv(p) - ovr(p) >= 8) breakout(p);
-      if (p.adapt && curTurn() >= SEASON_START) p.adapt = p.adapt > 0 ? Math.max(0, p.adapt - 0.05) : Math.min(0, p.adapt + 0.18);
+      if (p.adapt && curTurn() >= SEASON_START) p.adapt = p.adapt > 0 ? Math.max(0, p.adapt - 0.05) : Math.min(0, p.adapt + 0.18 * (ctx.ox ? ctx.ox.adapt : 1));
     }
   }
   weeklyPractice();
@@ -5706,6 +6186,9 @@ function weeklyMorale(weekRes) {
     const hasLeader = rosterLv(T.id, 1).some(p => p.per === 'leader' && ovr(p) >= 60);
     const moodB = clamp(sum(rosterLv(T.id, 1), p => skFx(p).mood) * 1.5, -4, 4);
     const dorm = isUser(T.id) ? G.tfac.dorm.lv : (T.facLv || 2) * 0.6;
+    // チーム運営の効果（自球団だけ）。rd＝標準の手配と比べた遠征の疲れ
+    const ox = isUser(T.id) && G.ops ? opsFx() : null;
+    const rd = ox ? roadDelta() : 0, htM = ox && season ? HT_MOR[G.ops.plan.ht] : 0;
     for (const p of roster(T.id)) {
       let tg = 55 + (wp - 0.5) * (p.per === 'passion' ? 60 : 40) + ((mg.lead || 50) - 50) * 0.15 + (hasLeader ? 4 : 0) + moodB;
       if (season) {
@@ -5715,14 +6198,16 @@ function weeklyMorale(weekRes) {
       if (p.age <= 23) tg += dorm;
       if (p.ren && p.ren.st === 'hold') tg -= 10;
       if (p.postY === G.year && p.postRef) tg -= 20;
+      if (ox) { tg += ox.mor + (p.lv === 1 ? htM - rd * ROAD_FX.mor : ox.morF); if (careHas(p.id)) tg += CARE_FX.mor; }
       const sp = p.per === 'mypace' ? 0.07 : p.per === 'shy' ? 0.25 : 0.14;
       p.mor = clamp(p.mor + (tg - p.mor) * sp + rn(0, 1.5), 5, 100);
       // 調子
-      const vol = (p.per === 'genius' ? 0.18 : p.per === 'shy' ? 0.42 : 0.3) * (skFx(p).swing ? 1.6 : 1);
-      if (chance(vol)) p.form = clamp(p.form + (chance(0.5 + (p.mor - 50) / 200) ? 1 : -1), -2, 2);
-      else if (p.form !== 0 && chance(0.25)) p.form += p.form > 0 ? -1 : 1;
+      const vol = (p.per === 'genius' ? 0.18 : p.per === 'shy' ? 0.42 : 0.3) * (skFx(p).swing ? 1.6 : 1) * (ox ? ox.vol : 1);
+      const up = 0.5 + (p.mor - 50) / 200 + (ox ? ox.formUp - (p.lv === 1 ? rd * ROAD_FX.form : 0) : 0);
+      if (chance(vol)) p.form = clamp(p.form + (chance(up) ? 1 : -1), -2, 2);
+      else if (p.form !== 0 && chance(0.25 + (ox && p.form < 0 ? ox.slump : 0))) p.form += p.form > 0 ? -1 : 1;
       // 疲労（野手）
-      if (!isP(p)) p.fat = Math.max(0, p.fat - 8 - (p.lv !== 1 ? 20 : 0));
+      if (!isP(p)) p.fat = Math.max(0, p.fat - 8 - (p.lv !== 1 ? 20 : 0) - (ox ? ox.fat : 0));
     }
   }
 }
@@ -5738,7 +6223,13 @@ function injMult(p) {
     m *= 1 - (coach('cond') - 50) * 0.004;
     m *= TRAIN_INT[G.user.train].inj;
     if (G.camp && G.camp.theme === 'stamina' && G.camp.done) m *= 0.85;
-    const t = curTurn(); if (t >= 4 && t <= 7 && G.camp) m *= CAMP_SITES[G.camp.site].inj * CAMP_INT[G.camp.int].inj;
+    const t = curTurn(); if (t >= 4 && t <= 7 && G.camp) m *= CAMP_SITES[G.camp.site].inj * CAMP_INT[G.camp.int].inj * (1 - facMult('team', 'spring') * 0.03);
+    if (G.ops) {
+      const ox = opsFx();
+      m *= ox.inj * (isP(p) ? ox.injP : 1) * (p.lv !== 1 ? ox.injF : 1);
+      if (p.lv === 1) m *= 1 + roadDelta() * ROAD_FX.inj;
+      if (careHas(p.id)) m *= CARE_FX.inj;
+    }
   } else if (p.team >= 0) m *= 1.05 - (G.teams[p.team].facLv || 2) * 0.03;
   return clamp(m, 0.15, 3);
 }
@@ -5764,7 +6255,7 @@ function weeklyInjuries() {
   for (const T of G.teams) for (const p of roster(T.id)) {
     if (p.injW > 0) {
       let rec = 1;
-      if (isUser(T.id)) rec += facMult('team', 'medical') * 0.08 + G.town.stat.heal + (coach('cond') - 50) * 0.004;
+      if (isUser(T.id)) rec += facMult('team', 'medical') * 0.08 + G.town.stat.heal + (coach('cond') - 50) * 0.004 + (G.ops ? opsFx().rec + (careHas(p.id) ? CARE_FX.rec : 0) : 0);
       else rec += (T.facLv || 2) * 0.05;
       p.injW = Math.max(0, p.injW - rec);
       if (p.injW < 0.5) { const nm = p.injN; p.injW = 0; p.injN = ''; if (isUser(T.id) && p.lv === 1) touch(); if (isUser(T.id)) { p.recovered = G.year * 100 + t; if (p.lv !== 3 || ovr(p) >= 50) notify('injury', `${p.name}が${nm ? nm + 'から' : '故障から'}復帰しました${p.lv === 1 ? '' : '（いまは2軍）'}`, { pid: p.id, go: 'roster' }); } }
@@ -5774,11 +6265,13 @@ function weeklyInjuries() {
 
 /* ---------- キャンプ（2月）・秋季キャンプ・ウィンターリーグ ---------- */
 function defaultCampSite() { return LG.mlb ? 'arizona' : 'miyazaki'; }
+/* キャンプ地の専用施設があると、キャンプの費用が1段階につき8%安くなる */
+function campCost(site) { return Math.round(CAMP_SITES[site].cost * (1 - ((G.tfac && G.tfac.spring) ? G.tfac.spring.lv : 0) * 0.08)); }
 function startCamp() {
   if (!G.camp) G.camp = { site: defaultCampSite(), theme: 'balance', int: 'normal', guest: false };
   if (!CAMP_SITES[G.camp.site]) G.camp.site = defaultCampSite();
   const site = CAMP_SITES[G.camp.site];
-  book('exp', 'camp', site.cost + (G.camp.guest ? 2000 : 0));
+  book('exp', 'camp', campCost(G.camp.site) + (G.camp.guest ? 2000 : 0));
   uT().pop = clamp(uT().pop + site.pop, 0, 99);
   if (site.frn) for (const p of roster(G.user.tid)) if ((p.frn || (LG.mlb && p.nat && p.nat !== 'US')) && p.adapt < 0) p.adapt = Math.min(0, p.adapt + 2);
   G.camp.started = true;
@@ -6875,7 +7368,8 @@ function newGame(o) {
   const f = (lv) => ({ lv: Math.max(0, lv), cond: ri(72, 92) });
   G.stad = { name: d.stadium, cap: d.cap, dome: d.dome, hrF: d.hrF, owned: !!d.owned, rent: d.owned ? 0 : d.rent, age: C ? ri(5, 30) : ri(18, 40), honey: 1,
     fac: { seats: { lv: 0, cond: 100 }, vision: f(fl), food: f(fl), shop: f(fl), vip: f(fl - 1), amenity: f(fl), light: f(fl), turf: f(fl) } };
-  G.tfac = { gym: f(fl), indoor: f(Math.max(1, fl - 1)), bullpen: f(fl), farm: f(fl), dorm: f(fl), medical: f(fl), analytics: f(fl - 1) };
+  G.tfac = { gym: f(fl), indoor: f(Math.max(1, fl - 1)), bullpen: f(fl), farm: f(fl), dorm: f(fl), medical: f(fl), analytics: f(fl - 1), club: { lv: 0, cond: 100 }, recov: { lv: 0, cond: 100 }, spring: { lv: 0, cond: 100 }, acad: { lv: 0, cond: 100 } };
+  G.ops = opsInit();
   G.builds = []; G.project = null;
   initTown(T, C ? C.town : 'normal', C ? C.land : 'normal');
   G.fin = { cash: d.cash, y: { rev: {}, exp: {} }, m: { rev: 0, exp: 0 }, months: [], hist: [], loans: [], att: { g: 0, tot: 0, max: 0, sell: 0, list: [] }, lastRev: 400000 + d.market * 300000, lastAtt: 0, awayWeek: 0, capexY: 0 };
@@ -7006,6 +7500,7 @@ function advanceWeek() {
   weeklyMorale(weekRes);
   weeklyFinance();
   weeklyFacilities();
+  opsWeekly();
   townWeekly();
   weeklyPopularity(weekRes);
   weeklyScouting();
@@ -7067,6 +7562,7 @@ function phaseStart(t) {
   if (t === SEASON_START) {
     for (const T of G.teams) { autoRoster(T.id); T.rotIdx = 0; }
     for (const id in G.players) { G.players[id].ls = -99; G.players[id].rel = null; }
+    opsSeasonStart();
     computeSimCenter();
     monthSnap();
     prunePool();
@@ -7179,6 +7675,7 @@ function newYear() {
   G.camp = null;
   if (G.stad.honey > 1) G.stad.honey = Math.max(1, G.stad.honey - 0.08);
   G.stad.age = (G.stad.age || 0) + 1;
+  opsNewYear();
   G.yearPending = ny;
 }
 /* advanceWeekで年が進んだ直後（1月第1週）に呼ばれる */
@@ -7326,6 +7823,7 @@ function migrateSave() {
     ensureTraits(p);
   }
   if (G.simC && !G.simC.bN) computeStyleNorm();
+  if (G.tfac) opsEnsure();
   if (G.town) { computeTownStats(); if (G.town.stageMax == null) { G.town.stageMax = townStage().i; G.town.stageLog = []; } }
   const S = G.sponsors; if (!S) return;
   S.ng = S.ng || {}; S.sol = S.sol || {};
@@ -7987,7 +8485,7 @@ const NAV = [
   { g: 'チーム', items: [['roster', '選手一覧'], ['lineup', 'オーダー・起用'], ['training', '育成・練習'], ['camp', 'キャンプ']] },
   { g: '試合', items: [['schedule', '日程・結果'], ['standings', '順位表'], ['stats', '成績・タイトル']] },
   { g: '編成', items: [['contracts', '契約・年俸'], ['fa', 'FA市場'], ['trade', 'トレード'], ['foreign', '外国人・トライアウト'], ['scout', 'スカウト'], ['draft', 'ドラフト会議']] },
-  { g: '組織', items: [['staff', 'スタッフ']] },
+  { g: '組織', items: [['staff', 'スタッフ'], ['ops', 'チーム運営']] },
   { g: '経営', items: [['finance', '財務・予算'], ['stadium', '球場・設備'], ['sponsor', 'スポンサー・命名権'], ['fans', 'ファン・広報'], ['town', '街づくり'], ['plan', '中長期計画']] },
   { g: '記録', items: [['records', '球団史・記録'], ['news', 'ニュース'], ['notes', 'お知らせ'], ['edit', '選手の編集'], ['system', 'セーブ・設定']] }
 ];
@@ -9604,7 +10102,7 @@ SCREENS.training = () => {
   return `<h1 class="h1">育成・練習</h1><p class="lead">練習の強度と、選手ごとの重点項目を決めます。成長はコーチの指導力・施設・育成費・やる気・出場機会で変わります。「特別練習」では、サブポジション（守れる位置）や特殊能力を時間をかけて身につけられます。</p>
   <div class="grid g2">
     ${panel('チームの練習量', `${seg('trainInt', Object.entries(TRAIN_INT).map(([k, v]) => [k, v.n]), G.user.train)}<p class="small muted" style="margin:8px 0 0">${esc(ti.d)}（成長×${ti.grow}・故障×${ti.inj}）</p>`)}
-    ${panel('育成を支える体制', `<dl class="kv"><dt>打撃コーチ</dt><dd>${gr(coach('bat'))}</dd><dt>投手コーチ</dt><dd>${gr(coach('pit'))}</dd><dt>2軍監督</dt><dd>${gr(coach('farm'))}</dd><dt>育成コーチ</dt><dd>${gr(coach('ikusei'))}</dd><dt>育成費</dt><dd>${fmtOku(G.budget.dev)}／年</dd><dt>成長の補正（リーグ全体）</dt><dd>${Math.round((G.growAdj || 1) * 100)}%</dd></dl>`, { act: '<button class="btn sm" data-a="go" data-v="staff">スタッフ</button><button class="btn sm" data-a="go" data-v="stadium" data-tab="team">施設</button>' })}
+    ${panel('育成を支える体制', `<dl class="kv"><dt>打撃コーチ</dt><dd>${gr(coach('bat'))}</dd><dt>投手コーチ</dt><dd>${gr(coach('pit'))}</dd><dt>2軍監督</dt><dd>${gr(coach('farm'))}</dd><dt>育成コーチ</dt><dd>${gr(coach('ikusei'))}</dd><dt>育成費</dt><dd>${fmtOku(G.budget.dev)}／年</dd><dt>成長の補正（リーグ全体）</dt><dd>${Math.round((G.growAdj || 1) * 100)}%</dd></dl>`, { act: '<button class="btn sm" data-a="go" data-v="staff">スタッフ</button><button class="btn sm" data-a="go" data-v="stadium" data-tab="team">施設</button><button class="btn sm" data-a="go" data-v="ops">チーム運営</button>' })}
   </div>
   ${t >= 36 && t <= 42 ? panel('秋季キャンプ（11月第2〜3週）', `<label class="chk"><input type="checkbox" data-c="fallOn" ${G.fallCamp.on ? 'checked' : ''}>実施する（費用4,000万円・25歳以下が大きく伸びる）</label><div class="row" style="margin-top:8px">テーマ ${`<select class="inp" data-c="fallTheme">${Object.entries(CAMP_THEMES).filter(([k]) => k !== 'youth').map(([k, v]) => opt(k, v.n, G.fallCamp.theme)).join('')}</select>`}</div>`, { cls: '' }) : ''}
   ${winterOpen ? `<p class="small muted" style="margin:14px 0 0">ウィンターリーグ：25歳以下の若手を最大3人まで海外へ派遣できます（1人600万円・12月末に成長）。派遣中 ${G.winter.length}/3人</p>` : ''}
@@ -9624,7 +10122,7 @@ SCREENS.camp = () => {
   const t = curTurn();
   const c = G.camp || { site: defaultCampSite(), theme: 'balance', int: 'normal', guest: false };
   const locked = t >= 4;
-  const site = Object.entries(CAMP_SITES).map(([k, s]) => `<button class="tcard ${c.site === k ? 'on' : ''}" style="--c:var(--lamp)" data-a="campSet" data-k="site" data-v="${k}" ${locked ? 'disabled' : ''}><div class="nm">${s.n}</div><div class="small muted">${s.d}</div><div class="row sp small"><span>費用 ${fmtOku(s.cost)}</span><span>成長×${s.grow}</span><span>人気+${s.pop}</span></div></button>`).join('');
+  const site = Object.entries(CAMP_SITES).map(([k, s]) => `<button class="tcard ${c.site === k ? 'on' : ''}" style="--c:var(--lamp)" data-a="campSet" data-k="site" data-v="${k}" ${locked ? 'disabled' : ''}><div class="nm">${s.n}</div><div class="small muted">${s.d}</div><div class="row sp small"><span>費用 ${fmtOku(campCost(k))}${campCost(k) < s.cost ? '<span class="faint">（専用施設で割引）</span>' : ''}</span><span>成長×${s.grow}</span><span>人気+${s.pop}</span></div></button>`).join('');
   const theme = Object.entries(CAMP_THEMES).map(([k, s]) => `<button class="tcard ${c.theme === k ? 'on' : ''}" style="--c:var(--team)" data-a="campSet" data-k="theme" data-v="${k}" ${locked ? 'disabled' : ''}><div class="nm" style="font-size:15px">${s.n}</div><div class="small muted">${s.d}</div></button>`).join('');
   let status;
   if (t < 4) status = G.camp ? `<span class="tag b">決定済み</span> 2月第1週から ${CAMP_SITES[c.site].n} でキャンプを始めます。` : '<span class="tag s">未定</span> 決めないまま2月になると、宮崎・バランス・通常で行います。';
@@ -10375,7 +10873,7 @@ SCREENS.finance = () => {
     const sl = Object.entries(BUDGET_ITEMS).map(([k, d]) => `<div class="field" style="margin-bottom:14px"><span><b>${d.n}</b>　${d.d}</span><div class="row"><input type="range" min="${d.min}" max="${d.max}" step="${k === 'capex' ? 10000 : 1000}" value="${B[k]}" data-c="budget" data-i="budgetL" data-k="${k}" style="flex:1"><span class="num" style="width:110px;text-align:right" id="bv-${k}">${fmtOku(B[k])}</span></div>
       ${k === 'ads' ? `<span class="small muted">現在の広告出稿ペース：年${fmtOku(ads)}</span>` : k === 'capex' ? `<span class="small muted">今年の設備投資：${fmtOku(G.fin.capexY || 0)}（枠を大きく超えるとオーナーの評価が下がります）</span>` : ''}</div>`).join('');
     const proj = projectYear();
-    body = `<div class="grid g2">${panel('予算の配分', sl + '<p class="small muted">スカウト・育成・営業の費用は毎週支払われ、効果に直結します。</p>')}${panel('今年の見通し', `<dl class="kv"><dt>予想収入</dt><dd>${fmtOku(proj.rev)}</dd><dt>予想支出（設備投資を除く）</dt><dd>${fmtOku(proj.exp)}</dd><dt>予想営業収支</dt><dd>${signed(proj.rev - proj.exp)}</dd><dt>オーナーの目標</dt><dd>${signed(expectedNet())}</dd><dt>親会社が補填できる赤字</dt><dd>${fmtOku(subsidyCap())}まで</dd></dl><p class="small muted">見通しは昨年と今年の実績からの概算です。</p>`)}</div>`;
+    body = `<div class="grid g2">${panel('予算の配分', sl + '<p class="small muted">スカウト・育成・営業の費用は毎週支払われ、効果に直結します。</p>')}${panel('今年の見通し', `<dl class="kv"><dt>予想収入</dt><dd>${fmtOku(proj.rev)}</dd><dt>予想支出（設備投資を除く）</dt><dd>${fmtOku(proj.exp)}</dd><dt>予想営業収支</dt><dd>${signed(proj.rev - proj.exp)}</dd><dt>オーナーの目標</dt><dd>${signed(expectedNet())}</dd><dt>親会社が補填できる赤字</dt><dd>${fmtOku(subsidyCap())}まで</dd></dl><p class="small muted">見通しは昨年と今年の実績からの概算です。</p>`)}</div><div style="height:16px"></div>${opsBudgetPanel()}`;
   } else if (tab === 'ticket') {
     const p = UI.f.tix || (UI.f.tix = Object.assign({}, G.tix));
     const now = previewAttendance(G.tix), nx = previewAttendance(p);
@@ -10396,6 +10894,14 @@ SCREENS.finance = () => {
   }
   return head + tb + body;
 };
+/* 予算タブ：チーム運営費のまとめ */
+function opsBudgetPanel() {
+  if (!G.ops) return '';
+  const yc = opsYearCost(), ys = opsYearStd();
+  const tot = yc.plan + yc.travel + yc.equip + yc.care, std = ys.plan + ys.travel;
+  return panel('チーム運営費（遠征・医療・食事・2軍・分析など）', `<dl class="kv"><dt>運営プラン</dt><dd>${fmtOku(yc.plan)}</dd><dt>遠征費（今季の見込み）</dt><dd>${fmtOku(yc.travel)}</dd><dt>機器の保守</dt><dd>${fmtOku(yc.equip)}</dd><dt>個別ケア</dt><dd>${fmtOku(yc.care)}</dd><dt>合計</dt><dd><b>${fmtOku(tot)}</b>（標準との差 ${costDiff(tot - std)}）</dd></dl>
+    <p class="small muted">どこにどれだけかけるかは「チーム運営」で細かく決められます。標準より手厚くすると選手の成長・調子・故障に効きます。</p>`, { act: '<button class="btn sm" data-a="go" data-v="ops">チーム運営</button>' });
+}
 function projectYear() {
   const F = G.fin; const t = curTurn(); const last = F.hist[F.hist.length - 1];
   const rev = yearTotal('rev') - (F.y.rev.subsidy || 0), exp = yearTotal('exp') - (F.y.exp.capex || 0) - (F.y.exp.land || 0);
@@ -10427,7 +10933,7 @@ SCREENS.stadium = () => {
   const head = `${art(S.dome ? 'dome' : 'stadium', { h1: true, kicker: '球場・設備', title: esc(stadiumName()), sub: `${comma(capOf(T.id))}人・${S.dome ? 'ドーム' : '屋外'}・${S.owned ? '球団が保有' : '借りている球場'}` })}<div class="panel" style="margin-bottom:16px">${tiles([['本拠地', esc(stadiumName()), S.dome ? 'ドーム' : '屋外'], ['収容人数', comma(capOf(T.id)) + '人', S.fac.seats.lv ? `増設Lv${S.fac.seats.lv}` : ''], ['観戦満足度', Math.round(stadSatisfaction()), '設備・状態・築年数で決まる'], ['所有', S.owned ? '球団所有' : '賃借', S.owned ? '使用料なし' : `使用料 ${fmtOku(S.rent)}／年`], ['築年数', (S.age || 0) + '年']])}</div>`;
   let body = '';
   if (tab === 'stad') body = panel('球場の設備', `<div class="tw"><table class="t"><thead><tr><th>設備</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th></tr></thead><tbody>${Object.keys(STAD_FAC).map(k => facRow('stad', k)).join('')}</tbody></table></div>`, { flush: true }) + '<p class="small muted">設備は少しずつ傷み、状態が下がると効果が落ちます。スタンド増設とフィールド整備はオフシーズン（10月〜2月）だけ着工できます。</p>';
-  else if (tab === 'team') body = panel('チーム施設', `<div class="tw"><table class="t"><thead><tr><th>施設</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th></tr></thead><tbody>${Object.keys(TEAM_FAC).map(k => facRow('team', k)).join('')}</tbody></table></div>`, { flush: true });
+  else if (tab === 'team') body = panel('チーム施設', `<div class="tw"><table class="t"><thead><tr><th>施設</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th></tr></thead><tbody>${Object.keys(TEAM_FAC).map(k => facRow('team', k)).join('')}</tbody></table></div>`, { flush: true }) + '<p class="small muted">施設の効果は「チーム運営」の効果のまとめで確かめられます。練習の機器や、医療・食事・遠征の体制もそこで決められます。 <button class="btn xs" data-a="go" data-v="ops">チーム運営</button></p>';
   else {
     const P = G.project;
     const ns = UI.f.ns || (UI.f.ns = { type: 'roof', cap: 38000 });
@@ -10780,6 +11286,241 @@ ACT.goodsGo = el => {
 };
 
 /* =========================================================
+   チーム運営：運営プラン／機器／球団行事／個別ケア／効果のまとめ
+   ========================================================= */
+/* 効果の見せ方（t: mul＝倍率、kx＝能力ごとの伸び、pct＝割合、pp＝確率の上乗せ、add＝足し算。g: 1＝大きいほど良い、-1＝小さいほど良い） */
+const FX_ROWS = [
+  { k: 'grow', l: '成長（全体）', s: '成長', t: 'mul', g: 1 },
+  { k: 'kxBat', l: '打撃の伸び', t: 'kx', g: 1, keys: ['con', 'pow', 'eye'] },
+  { k: 'kxPit', l: '投球の伸び', t: 'kx', g: 1, keys: ['vel', 'ctl', 'brk'] },
+  { k: 'kxBody', l: '走力・肩・スタミナの伸び', t: 'kx', g: 1, keys: ['spd', 'arm', 'sta'] },
+  { k: 'farm', l: '2軍の成長', t: 'mul', g: 1 },
+  { k: 'f3', l: '育成選手の成長', t: 'mul', g: 1 },
+  { k: 'y23', l: '23歳以下の成長', t: 'mul', g: 1 },
+  { k: 'y20', l: '20歳以下の成長', t: 'mul', g: 1 },
+  { k: 'decl', l: 'ベテランの衰え', s: '衰え', t: 'mul', g: -1 },
+  { k: 'inj', l: '故障のしやすさ', s: '故障', t: 'mul', g: -1 },
+  { k: 'injP', l: '投手の故障', t: 'mul', g: -1 },
+  { k: 'injF', l: '2軍の故障', t: 'mul', g: -1 },
+  { k: 'rec', l: '故障の治る速さ', s: '治る速さ', t: 'pct', g: 1 },
+  { k: 'fat', l: '野手の疲れの抜け（週）', s: '疲れの抜け', t: 'add', g: 1 },
+  { k: 'formUp', l: '調子の上向きやすさ', s: '調子の上向き', t: 'pp', g: 1 },
+  { k: 'slump', l: '不調からの立ち直り', s: '不調からの回復', t: 'pp', g: 1 },
+  { k: 'vol', l: '調子の波', t: 'mul', g: -1 },
+  { k: 'mor', l: 'やる気', t: 'add', g: 1 },
+  { k: 'morF', l: '2軍のやる気', t: 'add', g: 1 },
+  { k: 'adapt', l: '海外選手のなじみ', s: '海外選手のなじみ', t: 'mul', g: 1 },
+  { k: 'tac', l: '采配（試合での能力の上乗せ）', s: '采配', t: 'add', g: 1 },
+  { k: 'road', l: '遠征の疲れ', t: 'mul', g: -1 }
+];
+const KX_ORDER = ['con', 'pow', 'eye', 'vel', 'ctl', 'brk', 'spd', 'arm', 'fld', 'sta'];
+function fxDelta(r, f) {
+  let v;
+  if (r.t === 'kx') { v = avg(r.keys, k => f.kx[k] || 1) - 1; }
+  else if (r.t === 'mul') v = (f[r.k] == null ? 1 : f[r.k]) - 1;
+  else v = f[r.k] || 0;
+  return Math.abs(v) < 1e-4 ? 0 : v;
+}
+function fxNum(r, d) {
+  const sg = d > 0 ? '+' : '−'; const a = Math.abs(d);
+  if (r.t === 'mul' || r.t === 'kx' || r.t === 'pct') { const p = a * 100; return sg + (p < 10 ? trimNum(p.toFixed(1)) : Math.round(p)) + '%'; }
+  if (r.t === 'pp') return sg + trimNum((a * 100).toFixed(1)) + '%';
+  return sg + trimNum(a.toFixed(2));
+}
+function fxCell(r, d) { if (!d) return '<span class="faint">―</span>'; return `<span class="${d * r.g > 0 ? 'pos' : 'neg'}">${fxNum(r, d)}</span>`; }
+/* 効果の短い説明（運営プランの段階・機器のカード用） */
+function fxShort(def, html) {
+  if (!def) return [];
+  const out = []; const kx = Object.assign({}, def.kx || {}, def.kxA || {});
+  const byV = {};
+  for (const k of KX_ORDER) if (kx[k] && Math.abs(kx[k] - 1) > 1e-4) { const key = kx[k].toFixed(4); (byV[key] = byV[key] || []).push(k); }
+  const kr = { t: 'mul', g: 1 };
+  for (const v of Object.keys(byV).sort((a, b) => Math.abs(b - 1) - Math.abs(a - 1))) {
+    const ks = byV[v]; const d = +v - 1; const nm = ks.length >= 5 ? '体の能力' : ks.map(k => ATTR_JP[k]).join('・');
+    out.push(html ? `${nm}の伸び<b class="${d > 0 ? 'pos' : 'neg'}">${fxNum(kr, d)}</b>` : `${nm}の伸び${fxNum(kr, d)}`);
+  }
+  const f = fxAdd(fxBlank(), Object.assign({}, def, { kx: null, kxA: null }));
+  for (const r of FX_ROWS) {
+    if (r.t === 'kx') continue; const d = fxDelta(r, f); if (!d) continue;
+    out.push(html ? `${r.s || r.l}<b class="${d * r.g > 0 ? 'pos' : 'neg'}">${fxNum(r, d)}</b>` : `${r.s || r.l}${fxNum(r, d)}`);
+  }
+  return out;
+}
+/* 既存のチーム施設の効果（表示用。計算式は育成・故障の処理と同じ） */
+function facFxAll() {
+  const g = k => facMult('team', k);
+  const f = fxBlank();
+  const ind = 1 + g('indoor') * 0.04, pen = 1 + g('bullpen') * 0.05;
+  fxAdd(f, { grow: (1 + g('gym') * 0.04 + g('analytics') * 0.02), inj: 1 - g('medical') * 0.05 - g('gym') * 0.03 - facMult('stad', 'turf') * 0.03, rec: g('medical') * 0.08, tac: G.tfac.analytics.lv * 0.25,
+    farm: 1 + g('farm') * 0.05, kx: { con: ind, pow: ind, eye: ind, vel: pen, ctl: pen, brk: pen, sta: pen } });
+  f.y23 = 1 + g('dorm') * 0.05;
+  fxAdd(f, newFacFx());
+  return f;
+}
+function tripStr(tr) { return tr ? `移動${tr.legs.length}回・計${comma(tr.km)}km${LG.mlb ? `（${comma(tr.km * 0.621)}マイル）` : ''}・最長${comma(tr.max)}km${LG.mlb ? `・時差2時間以上の移動${tr.tz}回` : ''}` : '日程がまだありません'; }
+function pctTxt(r, invert) { const d = r - 1; if (Math.abs(d) < 0.005) return '標準と同じ'; return (d > 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '%'; }
+/* 費用の差（増えるのは赤、減るのは緑） */
+function costDiff(d) { return `<span class="num ${d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : ''}">${Math.abs(d) < 0.5 ? '±0' : fmtSigned(d)}</span>`; }
+function turnLabel(t) { return `${Math.floor(t / 4) + 1}月`; }
+function evWhen(k) {
+  const e = TEAM_EVENTS[k]; if (e.asg) return 'オールスター休み';
+  const w = e.w; if (w[0] === 0 && w[1] === 47) return '通年';
+  const a = Math.floor(w[0] / 4) + 1, b = Math.floor(w[1] / 4) + 1;
+  return a === b ? `${a}月` : `${a}〜${b}月`;
+}
+
+SCREENS.ops = () => {
+  opsEnsure();
+  const tab = getTab('ops', 'plan');
+  const yc = opsYearCost(), ys = opsYearStd();
+  const tot = yc.plan + yc.equip + yc.care + yc.travel, std = ys.plan + ys.travel;
+  const rr = seasonRoadRatio();
+  const nEq = Object.keys(G.ops.eq).length;
+  const head = `<h1 class="h1">チーム運営</h1><p class="lead">選手が力を出せる環境にお金をかけます。遠征の手配、医療・体づくり・食事、暮らしの支え、2軍と分析部門、練習の機器、球団の行事。標準より手厚くすれば成長・調子・故障に効き、削れば費用は浮きますが選手に響きます。</p>
+  <div class="panel" style="margin-bottom:16px">${tiles([['運営費（年間の見込み）', fmtOku(tot), '遠征費・機器の保守・個別ケアを含む'], ['標準との差', costDiff(tot - std), `標準なら${fmtOku(std)}`], ['遠征の疲れ', pctTxt(rr), '標準の手配と比べた今季の見込み'], ['機器', nEq + '台', nEq ? `保守費 年${fmtOku(yc.equip)}` : 'まだありません'], ['個別ケア', G.ops.care.length + '人', `最大${CARE_MAX}人`]])}</div>
+  ${tabs('ops', [['plan', '運営プラン'], ['equip', '機器', nEq || null], ['event', '球団行事'], ['care', '個別ケア', G.ops.care.length || null], ['fx', '効果のまとめ']], tab)}`;
+  let body;
+  if (tab === 'equip') body = opsEquipView();
+  else if (tab === 'event') body = opsEventView();
+  else if (tab === 'care') body = opsCareView();
+  else if (tab === 'fx') body = opsFxView();
+  else body = opsPlanView();
+  return head + body;
+};
+
+/* ---------- 運営プラン ---------- */
+function opsOptCard(k, lv) {
+  const d = OPS[k]; const t = d.lv[lv]; const P = opsPlan(); const on = P[k] === lv;
+  let cost, dc, fx;
+  if (d.trip) {
+    const c = seasonTravelCost({ [k]: lv }), c1 = seasonTravelCost({ [k]: OPS_STD });
+    cost = `今季 ${fmtOku(c)}`; dc = c - c1;
+    const r = seasonRoadRatio({ [k]: lv }) / Math.max(0.01, seasonRoadRatio({ [k]: OPS_STD }));
+    const fl = [];
+    if (Math.abs(r - 1) >= 0.005) fl.push(`遠征の疲れ<b class="${r < 1 ? 'pos' : 'neg'}">${r < 1 ? '−' : '+'}${Math.round(Math.abs(r - 1) * 100)}%</b>`);
+    if (k === 'ht' && HT_MOR[lv]) fl.push(`遠征中のやる気<b class="${HT_MOR[lv] > 0 ? 'pos' : 'neg'}">${HT_MOR[lv] > 0 ? '+' : '−'}${Math.abs(HT_MOR[lv])}</b>`);
+    fx = fl;
+  } else {
+    const c = opsTierCost(k, lv); cost = `年 ${fmtOku(c)}`; dc = c - opsTierCost(k, OPS_STD);
+    fx = fxShort(t.fx, true);
+  }
+  const std = lv === OPS_STD;
+  return `<button class="opsopt ${on ? 'on' : ''}" data-a="opsSet" data-k="${k}" data-v="${lv}" aria-pressed="${on}">
+    <span class="nm">${esc(lgPick(t.n))}${std ? ' <span class="tag">標準</span>' : ''}</span>
+    <span class="c">${cost}</span>
+    <span class="dc ${std ? 'faint' : dc > 0 ? 'neg' : 'pos'}">${std ? '効果と費用の基準' : '標準より' + fmtSigned(dc)}</span>
+    ${fx.length ? `<span class="fx">${fx.join('・')}</span>` : ''}
+    <span class="d">${esc(lgPick(t.d))}</span></button>`;
+}
+function opsRow(k) {
+  const d = OPS[k]; const P = opsPlan(); const cur = d.lv[P[k]];
+  const c = d.trip ? null : opsTierCost(k, P[k]);
+  return `<div class="opsrow"><div class="opsrow-h"><b>${d.n}</b><span class="small muted">いま：${esc(lgPick(cur.n))}${c != null ? `（年${fmtOku(c)}）` : ''}</span></div>
+    <div class="opsopts n${d.lv.length}">${d.lv.map((x, i) => opsOptCard(k, i)).join('')}</div></div>`;
+}
+function travelBox() {
+  const tr = seasonTrips(G.user.tid); const R = G.ops.road; const Y = R.y;
+  const insea = inSeason();
+  const est = seasonTravelCost(), est1 = seasonTravelCost({ tr: 1, ht: 1, sc: 1 });
+  const gauge = insea ? `<div class="roadg"><div class="small muted">いまの遠征の疲れ</div><div class="roadbar"><i class="cur" style="width:${clamp(R.cur, 0, 100)}%"></i><b style="left:${clamp(R.std, 0, 100)}%" title="標準の手配なら"></b></div><div class="small"><span class="num">${Math.round(R.cur)}</span> <span class="faint">／ 標準の手配なら ${Math.round(R.std)}</span></div></div>` : '';
+  return `<div class="tripbox"><div><div class="small muted">${curTurn() > MAKEUP_TURN ? '今季の遠征（来季もおよそ同じになります）' : '今季の遠征（日程から）'}</div><div>${tripStr(tr)}${tr ? `・遠征${tr.away}試合` : ''}</div>
+    <div class="small muted" style="margin-top:4px">遠征費：今季の見込み ${fmtOku(est)}（標準の手配なら ${fmtOku(est1)}）${Y.legs ? `・ここまで ${fmtOku(Y.cost)}（${comma(Y.km)}km・${Y.nights}泊）` : ''}</div></div>${gauge}</div>`;
+}
+function opsPlanView() {
+  return OPS_GROUPS.map(g => {
+    const keys = Object.keys(OPS).filter(k => OPS[k].g === g.k);
+    return panel(g.n, `<p class="small muted opsgd">${g.d}</p>${g.k === 'travel' ? travelBox() : ''}${keys.map(opsRow).join('')}`, { flush: true, cls: 'opsgrp' });
+  }).join('') + '<p class="small muted">運営プランの費用は毎週に分けて支払います（遠征費は移動と宿泊のたび）。設定はいつでも変えられ、すぐに効きます。チーム施設（トレーニング施設やクラブハウスなど）の効果は別に加わります。</p>';
+}
+ACT.opsSet = el => { const k = el.dataset.k, v = +el.dataset.v; if (G.ops.plan[k] === v) return; opsSet(k, v); toast(`${OPS[k].n}を「${lgPick(OPS[k].lv[v].n)}」にしました`, 'good'); render(); };
+
+/* ---------- 機器 ---------- */
+function eqRow(k) {
+  const d = EQUIP[k]; const e = G.ops.eq[k];
+  const fx = fxShort(d.fx, true); if (d.road) fx.push(d.road);
+  let st = '<span class="tag">未導入</span>';
+  if (e) {
+    const yrs = Math.floor(eqAgeY(e)) + 1; const ef = eqEff(k);
+    st = `<span class="tag b">導入済み・${yrs}年目</span>${e.farm ? ' <span class="tag">2軍にも設置</span>' : ''}${ef < 1 ? ` <span class="tag o">効き目${Math.round(ef * 100)}%</span>` : ''}`;
+  }
+  let acts = '';
+  if (!e) {
+    const c1 = eqCan(k, false);
+    acts += `<button class="btn sm pri" data-a="eqBuy" data-k="${k}" ${c1.ok ? '' : `disabled title="${esc(c1.why)}"`}>${d.farm ? '1軍に導入' : '導入する'} ${fmtOku(eqPrice(k))}</button>`;
+    if (d.farm) { const c2 = eqCan(k, true); acts += `<button class="btn sm" data-a="eqBuy" data-k="${k}" data-farm="1" ${c2.ok ? '' : `disabled title="${esc(c2.why)}"`}>1軍と2軍に導入 ${fmtOku(eqPrice(k) + eqPrice(k, true))}</button>`; }
+  } else {
+    if (d.farm && !e.farm) { const c2 = eqCan(k, true); acts += `<button class="btn sm" data-a="eqBuy" data-k="${k}" data-farm="1" ${c2.ok ? '' : `disabled title="${esc(c2.why)}"`}>2軍にも置く ${fmtOku(eqPrice(k, true))}</button>`; }
+    if (eqAgeY(e) >= 2) acts += `<button class="btn sm" data-a="eqRenew" data-k="${k}" ${G.fin.cash >= eqRenewCost(k) ? '' : 'disabled'}>新しくする ${fmtOku(eqRenewCost(k))}</button>`;
+    acts += `<button class="btn sm danger" data-a="eqSellAsk" data-k="${k}">手放す</button>`;
+  }
+  return `<div class="eqrow"><div class="eqmain"><div><b>${d.n}</b> ${st}${d.farm && !(e && e.farm) ? ' <span class="tag faint">2軍にも置ける</span>' : ''}</div><div class="small muted">${esc(d.d)}</div>
+    <div class="eqfx small">${fx.join('・')}</div>
+    <div class="eqmeta"><span>価格 ${fmtOku(eqPrice(k))}</span><span>保守 年${fmtOku(eqUpkeep(k, e && e.farm))}</span><span>耐用 ${d.life}年</span></div></div>
+    <div class="eqacts">${acts}</div></div>`;
+}
+function opsEquipView() {
+  const list = eqList();
+  return `<p class="small muted" style="margin:0 0 12px">練習の機器は、1軍に置くと1軍の選手が伸び、2軍にも置けば2軍の選手も伸びます（2軍の分は6割の値段）。代金は設備投資として払い、保守費は毎週に分けて払います。耐用年数を過ぎると効き目が1年ごとに2割ずつ落ちるので、新しくするか（購入時の7割の費用）手放しましょう。</p>` +
+    EQUIP_GROUPS.map(([g, n]) => { const ks = list.filter(k => EQUIP[k].g === g); return ks.length ? panel(n, ks.map(eqRow).join(''), { flush: true, cls: 'opsgrp' }) : ''; }).join('');
+}
+ACT.eqBuy = el => { const r = eqBuy(el.dataset.k, el.dataset.farm === '1'); if (r.ok) toast(`${EQUIP[el.dataset.k].n}を導入しました`, 'good'); else toast(r.why, 'bad'); render(); };
+ACT.eqRenew = el => { if (eqRenew(el.dataset.k)) toast(`${EQUIP[el.dataset.k].n}を新しくしました`, 'good'); else toast('資金が足りません', 'bad'); render(); };
+ACT.eqSellAsk = el => openModal('eqSell', { k: el.dataset.k });
+ACT.eqSell = el => { const k = el.dataset.k; eqSell(k); UI.modal = null; toast(`${EQUIP[k].n}を手放しました`); render(); };
+MODALS.eqSell = ({ k }) => ({ title: `${EQUIP[k].n}を手放しますか`, size: 'narrow', body: `<p>保守費（年${fmtOku(eqUpkeep(k, G.ops.eq[k] && G.ops.eq[k].farm))}）はかからなくなりますが、代金は戻りません。もう一度使うには買い直しが必要です。</p>`,
+  foot: `<button class="btn" data-a="closeModal">やめる</button><button class="btn danger" data-a="eqSell" data-k="${k}">手放す</button>` });
+
+/* ---------- 球団行事 ---------- */
+function opsEventView() {
+  const ks = Object.keys(TEAM_EVENTS).sort((a, b) => teamEvWindow(a)[0] - teamEvWindow(b)[0]);
+  const cards = ks.map(k => {
+    const e = TEAM_EVENTS[k]; const st = teamEvStatus(k);
+    return `<div class="tev${st.ok ? ' now' : st.done ? ' done' : ''}"><div class="tev-h"><b>${esc(lgPick(e.n))}</b>${st.ok ? '<span class="tag b">いま開けます</span>' : st.done ? '<span class="tag">今年は実施済み</span>' : ''}</div>
+      <div class="small muted">${esc(lgPick(e.d))}</div>
+      <div class="small"><span class="faint">時期</span> ${evWhen(k)}　<span class="faint">費用</span> ${fmtOku(teamEvCost(k))}</div>
+      <div class="small pos">${esc(e.fxs)}</div>
+      <div class="tev-f">${st.ok ? `<button class="btn sm pri" data-a="teamEv" data-k="${k}">開く</button>` : st.done ? '' : `<span class="small faint">${esc(st.why)}</span>`}</div></div>`;
+  }).join('');
+  const log = G.ops.ev.log;
+  return panel('行事の一覧', `<div class="tevs">${cards}</div>`) + '<div style="height:16px"></div>' +
+    panel('これまでの行事', log.length ? `<div class="tw"><table class="t compact"><tbody>${log.slice(0, 16).map(l => `<tr><td class="small">${l.y}年${turnLabel(l.t)}</td><td>${esc(lgPick(TEAM_EVENTS[l.k].n))}</td><td class="small muted">${esc(TEAM_EVENTS[l.k].fxs)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">まだ開いていません</div>', { flush: !!log.length }) +
+    '<p class="small muted">やる気は少しずつ元の水準へ戻っていきます。大事な時期の前に開くと効果的です。球場で開くファン向けのイベントは「ファン・広報」の球場イベントから予約できます。</p>';
+}
+ACT.teamEv = el => { const r = runTeamEvent(el.dataset.k); if (r.ok) toast(`${lgPick(TEAM_EVENTS[el.dataset.k].n)}を開きました`, 'good'); else toast(r.why, 'bad'); render(); };
+
+/* ---------- 個別ケア ---------- */
+function opsCareView() {
+  const cur = careList();
+  const ids = new Set(G.ops.care);
+  const cand = roster(G.user.tid).filter(p => !ids.has(p.id)).sort((a, b) => b.sal - a.sal);
+  const fx = fxShort(CARE_FX, true);
+  const rows = cur.length ? `<div class="tw"><table class="t compact"><thead><tr><th>選手</th><th>守備</th><th class="num">年齢</th><th class="num">総合</th><th class="num">年俸</th><th>状態</th><th></th></tr></thead><tbody>${cur.map(p => `<tr><td>${pLink(p)}</td><td>${POS_JP[p.pos]}</td><td class="num">${p.age}</td><td class="num">${ovr(p)}</td><td class="num">${fmtSal(p.sal)}</td><td>${statusTag(p) || '<span class="faint small">―</span>'}</td><td><button class="btn xs" data-a="careDel" data-id="${p.id}">外す</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">まだ誰にもついていません</div>';
+  return `<div class="grid g2">${panel('個別ケアの選手', `<p class="small muted" style="margin-top:0">専属のトレーナーと料理人が、その選手だけの体づくりと食事を受け持ちます。1人あたり年${fmtOku(careCost())}。</p><p class="small">${fx.join('・')}</p>${rows}`)}
+    ${panel('担当をつける', cur.length >= CARE_MAX ? `<p class="small muted">${CARE_MAX}人までです。外してから選び直してください。</p>` : `<div class="row"><select class="inp" id="careSel" style="flex:1;min-width:0;width:100%">${cand.map(p => opt(p.id, `${p.name}（${POS_JP[p.pos]}・${p.age}歳・総合${ovr(p)}・${fmtSal(p.sal)}）`, '')).join('')}</select><button class="btn pri" data-a="careAdd">担当をつける</button></div>
+      <p class="small muted">故障が多い主力や、衰えが気になるベテランに向いています。チームを離れた選手からは自動で外れます。</p>`)}</div>`;
+}
+ACT.careAdd = () => { const s = $('#careSel'); if (!s) return; const r = careAdd(+s.value); if (r.ok) toast('個別ケアの担当をつけました', 'good'); else toast(r.why, 'bad'); render(); };
+ACT.careDel = el => { careDel(+el.dataset.id); toast('個別ケアの担当を外しました'); render(); };
+
+/* ---------- 効果のまとめ ---------- */
+function opsFxView() {
+  const cols = [['運営プラン', fxPlan(fxBlank())], ['機器', fxEquip(fxBlank())], ['施設', facFxAll()], ['行事', fxBuff(fxBlank())]];
+  const total = fxBlank(); for (const [, f] of cols) { fxAdd(total, f); }
+  const rows = FX_ROWS.filter(r => r.k !== 'road').map(r => {
+    const ds = cols.map(([, f]) => fxDelta(r, f)); const td = fxDelta(r, total);
+    if (!td && !ds.some(x => x)) return '';
+    return `<tr><td>${r.l}</td>${ds.map(d => `<td class="num">${fxCell(r, d)}</td>`).join('')}<td class="num"><b>${fxCell(r, td)}</b></td></tr>`;
+  }).join('');
+  const yc = opsYearCost(), ys = opsYearStd();
+  const cr = [['運営プラン（遠征を除く）', yc.plan, ys.plan], ['遠征費（今季の見込み）', yc.travel, ys.travel], ['機器の保守', yc.equip, 0], ['個別ケア', yc.care, 0]];
+  const rr = seasonRoadRatio();
+  return `<div class="grid g2">${panel('いまの効果', rows ? `<div class="tw"><table class="t compact fxm"><thead><tr><th></th>${cols.map(c => `<th class="num">${c[0]}</th>`).join('')}<th class="num">合計</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">すべて標準です</div>', { flush: true })}
+    <div class="stack">${panel('遠征', `<dl class="kv"><dt>遠征の疲れ（今季の見込み）</dt><dd>${pctTxt(rr)}</dd><dt>今季の遠征</dt><dd class="small">${tripStr(seasonTrips(G.user.tid))}</dd></dl><p class="small muted" style="margin-bottom:0">疲れが標準より少ないと、シーズン中の1軍の故障が減り、調子とやる気が上向きます。多いとその逆です。遠い街への遠征が多い球団ほど、手配の差が大きく出ます。</p>`)}
+    ${panel('費用', `<div class="tw"><table class="t compact"><thead><tr><th></th><th class="num">いま</th><th class="num">標準</th><th class="num">差</th></tr></thead><tbody>${cr.map(([l, a, b]) => `<tr><td>${l}</td><td class="num">${fmtOku(a)}</td><td class="num">${fmtOku(b)}</td><td class="num">${costDiff(a - b)}</td></tr>`).join('')}</tbody></table></div>`, { flush: true })}</div></div>
+    <p class="small muted">「施設」はチーム施設（トレーニング施設・メディカルセンター・クラブハウスなど）のレベルと状態による効果です。運営プランと行事は標準と比べた差、機器と施設は持っていない場合と比べた差です。個別ケアの効果は担当の選手だけにかかります。</p>`;
+}
+
+/* =========================================================
    記録・ニュース・セーブと設定
    ========================================================= */
 SCREENS.records = () => {
@@ -10946,6 +11687,10 @@ MODALS.help = () => LG.mlb ? helpMLB() : ({
     <li>選手には打撃・投球の「個性」があり、試合の結果に効きます。フライ打者は本塁打が多いがフライアウトも多い、ゴロを打たせる投手は本塁打を許しにくい、速球に強い打者は速球派の投手を得意にする、など。同じ総合力でも持ち味が違います。</li>
     <li>個性のおかげでチーム全体の得点が増えたり減ったりはしません。打線の組み合わせや相手投手との相性に生かしましょう。選手一覧の「データ」表示や、成績の「データ」ランキングで比べられます。</li>
     <li>若い投手は年が明けるときに新しい球種を覚えることがあります。個性や球種は「選手の編集」でも変えられます。</li></ul>
+    <h4>チーム運営</h4><ul class="small"><li>「チーム運営」で、遠征の移動手段・宿泊・日程、メディカル体制、体づくり、食事・栄養、メンタル、生活と家族の支援、2軍の環境、分析部門にかけるお金を段階で決められます。標準なら今までどおり。手厚くすると成長・調子・やる気・故障に効き、削ると費用が浮くかわりに選手に響きます。</li>
+    <li>遠征費は日程どおりの移動距離と宿泊数で決まります（そのため標準の手配でも、本拠地の場所によって以前より少し増えたり減ったりします）。遠い街への遠征が多い球団ほど費用も疲れもかさみ、手配の差が大きく出ます。</li>
+    <li>弾道測定器・変化球マシン・動作解析システム・リハビリプール・睡眠ルームなどの機器を買えます。耐用年数を過ぎると効き目が落ちます。2軍にも置けば2軍の選手も伸びます。</li>
+    <li>決起集会・ファミリーデー・オールスター休みのリフレッシュ・ファン感謝デー・優勝旅行などの球団行事と、主力選手に専属のトレーナーと料理人をつける個別ケアもあります。チーム施設にはクラブハウス・リカバリーセンター・キャンプ地の専用施設・育成アカデミーが加わりました。</li></ul>
   </div></div>`, foot: '<button class="btn pri" data-a="closeModal">閉じる</button>'
 });
 
@@ -10979,6 +11724,10 @@ function helpMLB() {
     <li>選手には打撃・投球の「個性」があり、試合の結果に効きます。フライ打者は本塁打が多いがフライアウトも多い、ゴロを打たせる投手は本塁打を許しにくい、速球に強い打者は速球派の投手を得意にする、など。同じ総合力でも持ち味が違います。</li>
     <li>個性のおかげでチーム全体の得点が増えたり減ったりはしません。打線の組み合わせや相手投手との相性に生かしましょう。選手一覧の「データ」表示や、成績の「データ」ランキングで比べられます。</li>
     <li>若い投手は年が明けるときに新しい球種を覚えることがあります。個性や球種は「選手の編集」でも変えられます。</li></ul>
+    <h4>チーム運営</h4><ul class="small"><li>「チーム運営」で、チャーター機の種類・ホテル・移動の日程、メディカル体制、体づくり、食事・栄養、メンタル、生活と家族の支援、マイナーの環境、分析部門にかけるお金を段階で決められます。標準なら今までどおり。手厚くすると成長・調子・やる気・故障に効き、削ると費用が浮くかわりに選手に響きます。</li>
+    <li>遠征費は日程どおりの移動距離と宿泊数で決まります（そのため標準の手配でも、本拠地の場所によって以前より少し増えたり減ったりします）。西海岸のように移動が長く時差のある遠征が多い球団ほど疲れがかさみ、手配の差が大きく出ます。チーム専用機も買えます。</li>
+    <li>弾道測定器・変化球マシン・動作解析システム・リハビリプール・睡眠ルームなどの機器を買えます。耐用年数を過ぎると効き目が落ちます。マイナーにも置けばマイナーの選手も伸びます。</li>
+    <li>ファンフェスト・ファミリーデー・ファミリートリップ・オールスター休みのリフレッシュ・優勝リングと祝賀会などの球団行事と、主力選手に専属のトレーナーと料理人をつける個別ケアもあります。チーム施設にはクラブハウス・リカバリーセンター・キャンプ地の専用施設・育成アカデミーが加わりました。</li></ul>
   </div></div>`, foot: '<button class="btn pri" data-a="closeModal">閉じる</button>' };
 }
 

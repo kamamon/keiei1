@@ -52,7 +52,7 @@ SCREENS.finance = () => {
     const sl = Object.entries(BUDGET_ITEMS).map(([k, d]) => `<div class="field" style="margin-bottom:14px"><span><b>${d.n}</b>　${d.d}</span><div class="row"><input type="range" min="${d.min}" max="${d.max}" step="${k === 'capex' ? 10000 : 1000}" value="${B[k]}" data-c="budget" data-i="budgetL" data-k="${k}" style="flex:1"><span class="num" style="width:110px;text-align:right" id="bv-${k}">${fmtOku(B[k])}</span></div>
       ${k === 'ads' ? `<span class="small muted">現在の広告出稿ペース：年${fmtOku(ads)}</span>` : k === 'capex' ? `<span class="small muted">今年の設備投資：${fmtOku(G.fin.capexY || 0)}（枠を大きく超えるとオーナーの評価が下がります）</span>` : ''}</div>`).join('');
     const proj = projectYear();
-    body = `<div class="grid g2">${panel('予算の配分', sl + '<p class="small muted">スカウト・育成・営業の費用は毎週支払われ、効果に直結します。</p>')}${panel('今年の見通し', `<dl class="kv"><dt>予想収入</dt><dd>${fmtOku(proj.rev)}</dd><dt>予想支出（設備投資を除く）</dt><dd>${fmtOku(proj.exp)}</dd><dt>予想営業収支</dt><dd>${signed(proj.rev - proj.exp)}</dd><dt>オーナーの目標</dt><dd>${signed(expectedNet())}</dd><dt>親会社が補填できる赤字</dt><dd>${fmtOku(subsidyCap())}まで</dd></dl><p class="small muted">見通しは昨年と今年の実績からの概算です。</p>`)}</div>`;
+    body = `<div class="grid g2">${panel('予算の配分', sl + '<p class="small muted">スカウト・育成・営業の費用は毎週支払われ、効果に直結します。</p>')}${panel('今年の見通し', `<dl class="kv"><dt>予想収入</dt><dd>${fmtOku(proj.rev)}</dd><dt>予想支出（設備投資を除く）</dt><dd>${fmtOku(proj.exp)}</dd><dt>予想営業収支</dt><dd>${signed(proj.rev - proj.exp)}</dd><dt>オーナーの目標</dt><dd>${signed(expectedNet())}</dd><dt>親会社が補填できる赤字</dt><dd>${fmtOku(subsidyCap())}まで</dd></dl><p class="small muted">見通しは昨年と今年の実績からの概算です。</p>`)}</div><div style="height:16px"></div>${opsBudgetPanel()}`;
   } else if (tab === 'ticket') {
     const p = UI.f.tix || (UI.f.tix = Object.assign({}, G.tix));
     const now = previewAttendance(G.tix), nx = previewAttendance(p);
@@ -73,6 +73,14 @@ SCREENS.finance = () => {
   }
   return head + tb + body;
 };
+/* 予算タブ：チーム運営費のまとめ */
+function opsBudgetPanel() {
+  if (!G.ops) return '';
+  const yc = opsYearCost(), ys = opsYearStd();
+  const tot = yc.plan + yc.travel + yc.equip + yc.care, std = ys.plan + ys.travel;
+  return panel('チーム運営費（遠征・医療・食事・2軍・分析など）', `<dl class="kv"><dt>運営プラン</dt><dd>${fmtOku(yc.plan)}</dd><dt>遠征費（今季の見込み）</dt><dd>${fmtOku(yc.travel)}</dd><dt>機器の保守</dt><dd>${fmtOku(yc.equip)}</dd><dt>個別ケア</dt><dd>${fmtOku(yc.care)}</dd><dt>合計</dt><dd><b>${fmtOku(tot)}</b>（標準との差 ${costDiff(tot - std)}）</dd></dl>
+    <p class="small muted">どこにどれだけかけるかは「チーム運営」で細かく決められます。標準より手厚くすると選手の成長・調子・故障に効きます。</p>`, { act: '<button class="btn sm" data-a="go" data-v="ops">チーム運営</button>' });
+}
 function projectYear() {
   const F = G.fin; const t = curTurn(); const last = F.hist[F.hist.length - 1];
   const rev = yearTotal('rev') - (F.y.rev.subsidy || 0), exp = yearTotal('exp') - (F.y.exp.capex || 0) - (F.y.exp.land || 0);
@@ -104,7 +112,7 @@ SCREENS.stadium = () => {
   const head = `${art(S.dome ? 'dome' : 'stadium', { h1: true, kicker: '球場・設備', title: esc(stadiumName()), sub: `${comma(capOf(T.id))}人・${S.dome ? 'ドーム' : '屋外'}・${S.owned ? '球団が保有' : '借りている球場'}` })}<div class="panel" style="margin-bottom:16px">${tiles([['本拠地', esc(stadiumName()), S.dome ? 'ドーム' : '屋外'], ['収容人数', comma(capOf(T.id)) + '人', S.fac.seats.lv ? `増設Lv${S.fac.seats.lv}` : ''], ['観戦満足度', Math.round(stadSatisfaction()), '設備・状態・築年数で決まる'], ['所有', S.owned ? '球団所有' : '賃借', S.owned ? '使用料なし' : `使用料 ${fmtOku(S.rent)}／年`], ['築年数', (S.age || 0) + '年']])}</div>`;
   let body = '';
   if (tab === 'stad') body = panel('球場の設備', `<div class="tw"><table class="t"><thead><tr><th>設備</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th></tr></thead><tbody>${Object.keys(STAD_FAC).map(k => facRow('stad', k)).join('')}</tbody></table></div>`, { flush: true }) + '<p class="small muted">設備は少しずつ傷み、状態が下がると効果が落ちます。スタンド増設とフィールド整備はオフシーズン（10月〜2月）だけ着工できます。</p>';
-  else if (tab === 'team') body = panel('チーム施設', `<div class="tw"><table class="t"><thead><tr><th>施設</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th></tr></thead><tbody>${Object.keys(TEAM_FAC).map(k => facRow('team', k)).join('')}</tbody></table></div>`, { flush: true });
+  else if (tab === 'team') body = panel('チーム施設', `<div class="tw"><table class="t"><thead><tr><th>施設</th><th class="num">レベル</th><th>状態</th><th>増強</th><th>改修</th></tr></thead><tbody>${Object.keys(TEAM_FAC).map(k => facRow('team', k)).join('')}</tbody></table></div>`, { flush: true }) + '<p class="small muted">施設の効果は「チーム運営」の効果のまとめで確かめられます。練習の機器や、医療・食事・遠征の体制もそこで決められます。 <button class="btn xs" data-a="go" data-v="ops">チーム運営</button></p>';
   else {
     const P = G.project;
     const ns = UI.f.ns || (UI.f.ns = { type: 'roof', cap: 38000 });
