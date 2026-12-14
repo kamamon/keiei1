@@ -2,7 +2,10 @@
    チーム：選手一覧・選手詳細・オーダー・育成・キャンプ
    ========================================================= */
 function findPlayer(id) { id = +id; return G.players[id] || G.prospects.find(p => p.id === id) || G.foreign.find(p => p.id === id) || null; }
-function roleOf(p) {
+/* 投手の役割（メジャー版は SP・CL・SU・RP） */
+const ROLE_EN = { '先': 'SP', '救': 'RP', '先発': 'SP', '抑え': 'CL', '勝継': 'SU', '中継': 'RP' };
+function roleOf(p) { const r = roleJa(p); return LG.mlb ? ROLE_EN[r] || r : r; }
+function roleJa(p) {
   if (!isP(p)) return POS_S[p.pos];
   if (p.team < 0 || p.lv !== 1) return p.pt === 'SP' ? '先' : '救';
   const R = getRoles(p.team);
@@ -116,7 +119,7 @@ MODALS.player = ({ id }) => {
   const kfa = p.frn || LG.mlb ? '' : p.svc >= kfaNeed(p) ? '<span class="lamp">海外FA権あり</span>' : `海外FA権まであと${kfaNeed(p) - p.svc}年`;
   const tryX = (G.mlbTry || []).find(x => x.pid === p.id);
   const posts = mine && !LG.mlb && !postingCheck(p);
-  const stPos = !isP(p) && p.st && p.st.pos ? Object.entries(p.st.pos).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${POS_S[k] || k}${v}`).join(' ') : '';
+  const stPos = !isP(p) && p.st && p.st.pos ? Object.entries(p.st.pos).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${POS_S[k] || k}${LG.mlb ? ' ' : ''}${v}`).join(LG.mlb ? ' / ' : ' ') : '';
   const rows = p.hist.slice().reverse().map(h => `<tr><td>${h.y}</td><td>${tMark(h.t)}</td>${isP(p) ? `<td class="num">${h.s.g}</td><td class="num">${h.s.w}-${h.s.l}</td><td class="num">${h.s.sv}</td><td class="num">${h.s.hld}</td><td class="num">${fmtIP(h.s.outs)}</td><td class="num">${h.s.so}</td><td class="num">${fmtEra(pEra(h.s))}</td>` :
     `<td class="num">${h.s.g}</td><td class="num">${h.s.pa}</td><td class="num">${fmtAvg(bAvg(h.s))}</td><td class="num">${h.s.hr}</td><td class="num">${h.s.rbi}</td><td class="num">${h.s.sb}</td><td class="num">${bOps(h.s).toFixed(3)}</td>`}<td class="num">${h.war}</td><td class="num">${fmtSal(h.sal)}</td></tr>`).join('');
   const s = p.st; const c = careerOf(p);
@@ -241,10 +244,10 @@ SCREENS.lineup = () => {
       const e = m.lu[i] || { id: -1, pos: SLOTS[i] }; const p = P_(e.id);
       const okp = p && p.team === ut && p.lv === 1 && p.injW === 0;
       return `<tr><td class="num">${i + 1}</td><td><select class="inp" data-c="luPos" data-i="${i}">${SLOTS.map(s => opt(s, POS_JP[s], e.pos)).join('')}</select></td>
-        <td><select class="inp" data-c="luPl" data-i="${i}">${opt(-1, '（自動で選ぶ）', okp ? e.id : -1)}${bats1.filter(x => x.injW === 0).map(x => opt(x.id, `${x.name}（${POS_S[x.pos]}${subStr(x)}・${ovr(x)}）`, e.id)).join('')}</select>${p && !okp ? ' <span class="tag o">出場できません</span>' : ''}</td>
+        <td><select class="inp" data-c="luPl" data-i="${i}">${opt(-1, '（自動で選ぶ）', okp ? e.id : -1)}${bats1.filter(x => x.injW === 0).map(x => opt(x.id, `${x.name}（${posStr(x)}・${ovr(x)}）`, e.id)).join('')}</select>${p && !okp ? ' <span class="tag o">出場できません</span>' : ''}</td>
         <td class="num">${okp ? fmtAvg(bAvg(p.st)) : ''}</td><td class="num">${okp ? p.st.hr : ''}</td><td>${okp ? av(p.a.con) : ''}</td><td>${okp ? av(p.a.pow) : ''}</td><td>${okp ? av(p.a.spd) : ''}</td><td>${okp ? fitLabel(p, e.pos) : ''}</td></tr>`;
     }).join('')}</tbody></table>`;
-    const pSel = (key, i, cur) => `<select class="inp" data-c="pitSel" data-k="${key}" data-i="${i}">${opt(-1, '（自動）', cur == null ? -1 : cur)}${pits1.filter(x => x.injW === 0).map(x => opt(x.id, `${x.name}（${x.pt === 'SP' ? '先' : '救'}・${ovr(x)}）`, cur)).join('')}</select>`;
+    const pSel = (key, i, cur) => `<select class="inp" data-c="pitSel" data-k="${key}" data-i="${i}">${opt(-1, '（自動）', cur == null ? -1 : cur)}${pits1.filter(x => x.injW === 0).map(x => opt(x.id, `${x.name}（${ptMark(x, true)}・${ovr(x)}）`, cur)).join('')}</select>`;
     pitHtml = `<div class="grid g2"><div><h4 style="margin:0 0 6px">先発ローテーション</h4>${Array.from({ length: LG.rot || 6 }, (_, i) => i).map(i => `<div class="row" style="margin-bottom:6px"><span class="num" style="width:20px">${i + 1}</span>${pSel('rot', i, m.rot[i])}</div>`).join('')}</div>
       <div><h4 style="margin:0 0 6px">救援</h4><div class="row" style="margin-bottom:6px"><span style="width:84px">抑え</span>${pSel('cl', 0, m.cl)}</div>
       <div class="row" style="margin-bottom:6px"><span style="width:84px">セットアッパー</span>${pSel('su', 0, m.su[0])}</div><div class="row" style="margin-bottom:6px"><span style="width:84px">7回担当</span>${pSel('su', 1, m.su[1])}</div>
@@ -262,7 +265,7 @@ SCREENS.lineup = () => {
   <div class="stack">
     ${panel('スタメン（指名打者あり）', lineupHtml, { flush: true })}
     ${panel('投手陣', pitHtml)}
-    ${panel('ベンチの野手', bench.length ? `<div class="row">${bench.map(p => `<span class="tag">${pLink(p)} ${POS_S[p.pos]}${subStr(p)} ${ovr(p)}${p.injW ? ' 故障' : ''}</span>`).join('')}</div>` : '<span class="muted">なし</span>')}
+    ${panel('ベンチの野手', bench.length ? `<div class="row">${bench.map(p => `<span class="tag">${pLink(p)} ${posStr(p)} ${ovr(p)}${p.injW ? ' 故障' : ''}</span>`).join('')}</div>` : '<span class="muted">なし</span>')}
   </div>`;
 };
 function fitLabel(p, pos) {

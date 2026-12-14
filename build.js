@@ -22,7 +22,9 @@ fs.mkdirSync(outDir, { recursive: true });
 function emit(file, mlb) {
   let html = tpl;
   const head = 'const ART_FILES = ' + JSON.stringify(art) + ';\n' + (mlb ? "const START_LEAGUE = 'mlb';\n" : '');
-  if (mlb) html = html.replace('<title>球団社長 プロ野球経営シミュレーション</title>', '<title>球団社長 メジャーリーグ経営シミュレーション</title>')
+  if (mlb) html = html.replace('<html lang="ja">', '<html lang="ja" data-lg="mlb">').replace('<title>球団社長 プロ野球経営シミュレーション</title>', '<title>FRONT OFFICE｜メジャーリーグ経営シミュレーション</title>')
+    .replace('<meta name="theme-color" content="#133F31">', '<meta name="theme-color" content="#07090C">')
+    .replace(/<link rel="icon" href="[^"]*">/, '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 64 64\'%3E%3Crect width=\'64\' height=\'64\' rx=\'6\' fill=\'%2307090C\'/%3E%3Ccircle cx=\'32\' cy=\'32\' r=\'19\' fill=\'%23fff\'/%3E%3Cpath d=\'M20 22c5 6 5 14 0 20M44 22c-5 6-5 14 0 20\' stroke=\'%23E63946\' stroke-width=\'2.5\' fill=\'none\'/%3E%3C/svg%3E">')
     .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="162試合・地区制・年俸調停・FA・ぜいたく税・ドラフトまで、メジャーリーグ球団のすべてを動かす経営シミュレーションゲーム">');
   html = html.replace('/*__CSS__*/', () => css).replace('/*__JS__*/', () => (head + js).replace(/<\/script/gi, '<\\/script'));
   fs.writeFileSync(file, html);

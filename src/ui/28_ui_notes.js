@@ -5,7 +5,7 @@ function noteLi(n, fresh) {
   const p = n.pid != null ? findPlayer(n.pid) : null;
   const isNew = fresh ? fresh.includes(n.id) : !n.rd;
   return `<li class="note${isNew ? ' new' : ''}${n.pr === 'hi' ? ' hi' : ''}">
-    <span class="d">${n.y}/${n.m}月${n.w}週</span>
+    <span class="d">${stampDate(n.y, n.m, n.w)}</span>
     <span class="tx"><span class="ty">${NEWS_TYPES[n.type] || 'お知らせ'}</span>${esc(n.t)}</span>
     <span class="acts">${p ? `<button class="btn xs" data-a="player" data-id="${p.id}">選手</button>` : ''}${n.go && SCREENS[n.go] ? `<button class="btn xs" data-a="noteGo" data-v="${n.go}"${n.tab ? ` data-tab="${n.tab}"` : ''}>開く</button>` : ''}</span></li>`;
 }

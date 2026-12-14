@@ -41,9 +41,9 @@ SCREENS.title = () => {
   if (s.step === 4) return titleCustom();
   const tp = artPhoto('title'), ti = tp ? '' : ilScene('title');
   return `<div class="title${tp ? ' art-bg' : ti ? ' art-il' : ''}"${tp ? ` style="--art:url('${tp}')"` : ''}>${ti ? `<div class="title-il">${ti}</div>` : ''}<div class="title-board">
-    <h1>球団社長</h1>
+    <h1>${LG.mlb ? '<span class="wm">FRONT<br>OFFICE</span>' : '球団社長'}</h1>
     <p>${LG.sub}</p>
-    <div class="lamps"><span><i class="dot b"></i>補強</span><span><i class="dot s"></i>育成</span><span><i class="dot o"></i>経営</span></div>
+    <div class="lamps">${LG.mlb ? '<span><i class="dot b"></i>B</span><span><i class="dot s"></i>S</span><span><i class="dot o"></i>O</span>' : '<span><i class="dot b"></i>補強</span><span><i class="dot s"></i>育成</span><span><i class="dot o"></i>経営</span>'}</div>
     <div class="lgpick" role="group" aria-label="リーグを選ぶ">${[['npb', '日本のプロ野球', '12<wbr>球団・143<wbr>試合'], ['mlb', 'メジャーリーグ', '30<wbr>球団・162<wbr>試合']].map(([k, n, d]) => `<button class="${LG.mode === k ? 'on' : ''}" data-a="tMode" data-v="${k}" aria-pressed="${LG.mode === k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>
     <p class="small" style="opacity:.75;max-width:46ch;margin:12px auto 0">${LG.mlb ? '162試合・地区制・12球団のポストシーズン。年俸調停、保有6年でFA、ぜいたく税、7月のドラフト。架空の30球団から1つを選び、球団のすべてを動かします。' : '予算・街づくり・ドラフト・FA・スタッフ・球場・ファンクラブ…。架空の12球団から1つを選び、球団のすべてを動かします。'}</p>
   </div>
@@ -297,12 +297,12 @@ ACT.ahead = el => {
     if (stop) {
       UI.busy = null; busyHide();
       const R = uT().rec;
-      const msg = `${n}週進めました` + (R.w + R.l > r0.w + r0.l ? `（${R.w - r0.w}勝${R.l - r0.l}敗）` : '');
+      const msg = `${n}週進めました` + (R.w + R.l > r0.w + r0.l ? `（${recStr(R.w - r0.w, R.l - r0.l)}）` : '');
       afterAdvance(G.weekly, true, seq0, n); toast(msg, 'good');
       return;
     }
     advanceWeek(); n++;
-    busyShow(phaseLabel() + (curTurn() >= SEASON_START && curTurn() <= MAKEUP_TURN ? `　${uT().rec.w}勝${uT().rec.l}敗` : ''));
+    busyShow(phaseLabel() + (curTurn() >= SEASON_START && curTurn() <= MAKEUP_TURN ? `　${recStr(uT().rec.w, uT().rec.l)}` : ''));
     setTimeout(step, 0);
   };
   busyShow('');
@@ -316,10 +316,10 @@ MODALS.weekly = () => {
   const ns = (r.notes || []).map(id => (G.notes || []).find(n => n.id === id)).filter(Boolean);
   if (ns.length) body += panel(`お知らせ ${ns.length}件`, notesList(ns, ns.map(n => n.id)), { flush: true, cls: 'hl' }) + '<div style="height:12px"></div>';
   if (games.length) {
-    body += `<div class="row sp" style="margin-bottom:8px"><div><span class="stat-big">${r.w}勝${r.l}敗${r.d ? r.d + '分' : ''}</span> <span class="muted">今週</span></div><div class="muted">${G.post && curTurn() >= 36 ? '' : `${grpName(grpOf(T))} ${teamRank(ut)}位　${T.rec.w}勝${T.rec.l}敗${T.rec.d ? T.rec.d + '分' : ''}`}</div></div>`;
+    body += `<div class="row sp" style="margin-bottom:8px"><div><span class="stat-big">${recStr(r.w, r.l, r.d)}</span> <span class="muted">今週</span></div><div class="muted">${G.post && curTurn() >= 36 ? '' : `${grpName(grpOf(T))} ${teamRank(ut)}位　${recStr(T.rec.w, T.rec.l, T.rec.d)}`}</div></div>`;
     body += `<div class="panel">${games.map(miniGame).join('')}</div>`;
   }
-  if (r.exh) body += panel('オープン戦', r.exh.map(x => `<div class="row sp small"><span>${x.home ? 'vs' : '@'} ${tMark(x.opp)}</span><span class="num">${x.my}-${x.op} ${x.my > x.op ? '<span class="pos">勝</span>' : x.my < x.op ? '<span class="neg">敗</span>' : '分'}</span></div>`).join(''));
+  if (r.exh) body += panel('オープン戦', r.exh.map(x => `<div class="row sp small"><span>${x.home ? 'vs' : '@'} ${tMark(x.opp)}</span><span class="num">${x.my}-${x.op} ${x.my > x.op ? `<span class="pos">${wlMark('w')}</span>` : x.my < x.op ? `<span class="neg">${wlMark('l')}</span>` : wlMark('d')}</span></div>`).join(''));
   if (r.rev != null) body += `<div class="row" style="margin:12px 0;gap:22px"><span class="small muted">今週の収入 ${money(r.rev)}</span><span class="small muted">支出 ${money(r.exp)}</span><span class="small">資金 ${signed(r.cash)}</span></div>`;
   if (r.news.length) body += `<ul class="news">${r.news.map(newsLi).join('')}</ul>`;
   if (!body) return null;
@@ -329,11 +329,11 @@ ACT.toggleWeekly = el => { G.user.showWeekly = el.checked; };
 function miniGame(b) {
   const ut = G.user.tid; const home = b.h === ut; const my = home ? b.hs : b.as, op = home ? b.as : b.hs; const opp = home ? b.a : b.h;
   const wl = my > op ? 'w' : my < op ? 'l' : 'd';
-  return `<div class="mini-ls" data-a="box" data-id="${b.id}"><span class="wl ${wl}">${wl === 'w' ? '勝' : wl === 'l' ? '敗' : '分'}</span>
-    <div><div>${home ? 'vs' : '@'} ${tMark(opp)} ${b.post ? '<span class="tag lamp">ポストシーズン</span>' : ''}</div><div class="small muted">${esc(b.date)}${b.day ? '(' + b.day + ')' : ''}${b.att ? '　観客 ' + comma(b.att) + '人' : ''}${b.W && P_(b.W) ? '　勝 ' + esc(lastName(P_(b.W))) : ''}${b.SV && P_(b.SV) ? '　S ' + esc(lastName(P_(b.SV))) : ''}</div></div>
+  return `<div class="mini-ls" data-a="box" data-id="${b.id}"><span class="wl ${wl}">${wlMark(wl)}</span>
+    <div><div>${home ? 'vs' : '@'} ${tMark(opp)} ${b.post ? '<span class="tag lamp">ポストシーズン</span>' : ''}</div><div class="small muted">${boxDate(b)}${b.att ? '　観客 ' + comma(b.att) + '人' : ''}${b.W && P_(b.W) ? '　' + decMark('勝') + ' ' + esc(lastName(P_(b.W))) : ''}${b.SV && P_(b.SV) ? '　S ' + esc(lastName(P_(b.SV))) : ''}</div></div>
     <span class="score">${my} - ${op}</span></div>`;
 }
-function newsLi(n) { return `<li class="${n.imp ? 'imp' : ''}"><span class="d">${n.y}/${n.m}月${n.w}週</span><span class="tx"><span class="ty">${NEWS_TYPES[n.type] || ''}</span>${esc(n.t)}</span></li>`; }
+function newsLi(n) { return `<li class="${n.imp ? 'imp' : ''}"><span class="d">${stampDate(n.y, n.m, n.w)}</span><span class="tx"><span class="ty">${NEWS_TYPES[n.type] || ''}</span>${esc(n.t)}</span></li>`; }
 
 /* ---------- 出来事（選択肢） ---------- */
 MODALS.event = ({ i }) => {
@@ -378,7 +378,7 @@ SCREENS.home = () => {
   const F = G.fin; const ytdNet = opNet();
   const week = thisWeekGames();
   const leaders = homeLeaders();
-  return `${art(phaseArt(t), { h1: true, kicker: `${G.year}年 ${G.month}月 第${G.week}週`, title: phaseLabel(), sub: homeLead(), eager: true })}
+  return `${art(phaseArt(t), { h1: true, kicker: kickerDate(), title: phaseLabel(), sub: homeLead(), eager: true })}
   <div class="grid g-home">
     <div class="stack">
       ${panel('やること', taskHtml, { flush: true })}
@@ -391,8 +391,8 @@ SCREENS.home = () => {
       ${wcHtml ? panel('ワイルドカード争い', wcHtml, { flush: true }) : ''}
       ${panel('チーム状況', `<dl class="kv">
         <dt>得点 / 失点</dt><dd>${R.rs} / ${R.ra}（${R.rs - R.ra >= 0 ? '+' : ''}${R.rs - R.ra}）</dd>
-        <dt>連勝・連敗</dt><dd>${R.strk > 0 ? R.strk + '連勝' : R.strk < 0 ? (-R.strk) + '連敗' : '―'}</dd>
-        <dt>直近10試合</dt><dd>${R.l10.filter(x => x === 1).length}勝${R.l10.filter(x => x === 0).length}敗</dd>
+        <dt>連勝・連敗</dt><dd>${strkStr(R.strk) || '―'}</dd>
+        <dt>直近10試合</dt><dd>${recStr(R.l10.filter(x => x === 1).length, R.l10.filter(x => x === 0).length)}</dd>
         <dt>1軍の故障者</dt><dd>${rosterLv(ut, 1).filter(p => p.injW > 0).length + roster(ut).filter(p => p.injW > 0 && p.lv !== 1).length}人</dd></dl>
         <div class="stack" style="margin-top:10px">${[['打撃力', pw.bat], ['先発', pw.sp], ['救援', pw.rp], ['守備力', pw.def]].map(([k, v]) => `<div class="row" style="gap:10px"><span class="small" style="width:52px">${k}</span><div style="flex:1">${bar(v, 100, 'team')}</div>${gr(v)}</div>`).join('')}</div>`)}
       ${panel('経営', `<dl class="kv">
@@ -453,7 +453,7 @@ function homeLead() {
 function thisWeekGames() {
   const t = curTurn(); if (t < SEASON_START || t > SEASON_END) return '';
   const ut = G.user.tid; const w = t - SEASON_START; const out = []; const n = LG.dpw || 6;
-  for (let i = 0; i < n; i++) { const d = w * n + i; const day = G.sched.days[d]; if (!day) continue; const g = day.find(x => x.h === ut || x.a === ut); if (g) out.push(`<div class="row sp" style="padding:6px 14px;border-bottom:1px solid var(--line)"><span class="small muted">${DOW[d % DOW.length]}</span><span style="flex:1;margin-left:10px">${g.h === ut ? 'vs' : '@'} ${tMark(g.h === ut ? g.a : g.h)}</span><span class="small muted">${g.h === ut ? esc(stadiumName()) : esc(stadiumNameOf(g.h))}</span></div>`); }
+  for (let i = 0; i < n; i++) { const d = w * n + i; const day = G.sched.days[d]; if (!day) continue; const g = day.find(x => x.h === ut || x.a === ut); if (g) out.push(`<div class="row sp" style="padding:6px 14px;border-bottom:1px solid var(--line)"><span class="small muted${LG.mlb ? ' dow' : ''}">${LG.mlb ? dowEn(DOW[d % DOW.length]) : DOW[d % DOW.length]}</span><span style="flex:1;margin-left:10px">${g.h === ut ? 'vs' : '@'} ${tMark(g.h === ut ? g.a : g.h)}</span><span class="small muted">${g.h === ut ? esc(stadiumName()) : esc(stadiumNameOf(g.h))}</span></div>`); }
   return out.join('');
 }
 function homeLeaders() {
@@ -487,11 +487,11 @@ MODALS.cele2 = it => {
 MODALS.cele = ({ k }) => {
   const T = uT(); const gs = k === 'gs'; const y = G.year;
   const R = T.rec; const s = gs ? G.post.series.find(x => x.kind === (LG.mlb ? 'ws' : 'gs')) : null;
-  if (k === 'div') return { title: '地区優勝！', size: 'narrow', body: `${art('post', { h: 'cut', eager: true })}<div class="title-board" style="padding:26px 18px;box-shadow:none">${emblem(T, 84)}<h1 style="font-size:40px;margin-top:10px">地区優勝</h1><p>${esc(tName(T.id))}　${y}年　${esc(grpName(grpOf(T)))}</p><p class="small">${R.w}勝${R.l}敗</p></div><p class="small muted" style="margin-top:12px">ポストシーズンでワールドシリーズ制覇を目指します。</p>`, foot: '<button class="btn pri" data-a="closeModal">閉じる</button>' };
+  if (k === 'div') return { title: '地区優勝！', size: 'narrow', body: `${art('post', { h: 'cut', eager: true })}<div class="title-board" style="padding:26px 18px;box-shadow:none">${emblem(T, 84)}<h1 style="font-size:40px;margin-top:10px">地区優勝</h1><p>${esc(tName(T.id))}　${y}年　${esc(grpName(grpOf(T)))}</p><p class="small">${recStr(R.w, R.l)}</p></div><p class="small muted" style="margin-top:12px">ポストシーズンでワールドシリーズ制覇を目指します。</p>`, foot: '<button class="btn pri" data-a="closeModal">閉じる</button>' };
   const mvp = gs && G.post.mvp != null ? P_(G.post.mvp) : null;
   return { title: gs ? '日本一！' : 'リーグ優勝！', size: 'narrow',
     body: `${art(gs ? 'champ' : 'post', { h: 'cut', eager: true })}<div class="title-board" style="padding:26px 18px;box-shadow:none">${emblem(T, 84)}<h1 style="font-size:${LG.mlb && gs ? 34 : 46}px;margin-top:10px">${gs ? LG.champ : LG.mlb ? 'リーグ優勝' : '優勝'}</h1><p>${esc(tName(T.id))}　${y}年${gs ? '' : '　' + LEAGUES[T.league]}</p>
-      <p class="small">${gs && s ? `${LG.series} ${s.winner === s.hi ? s.w[0] + '勝' + s.w[1] + '敗' : s.w[1] + '勝' + s.w[0] + '敗'}` : `${R.w}勝${R.l}敗${R.d ? R.d + '分' : ''}`}${mvp ? '　シリーズMVP ' + esc(mvp.name) : ''}</p></div>
+      <p class="small">${gs && s ? `${LG.series} ${s.winner === s.hi ? recStr(s.w[0], s.w[1]) : recStr(s.w[1], s.w[0])}` : recStr(R.w, R.l, R.d)}${mvp ? '　シリーズMVP ' + esc(mvp.name) : ''}</p></div>
       <p class="small muted" style="margin-top:12px">${gs ? '優勝記念グッズが飛ぶように売れています。オーナーもきっと喜んでいるはずです。' : LG.mlb ? 'このあとワールドシリーズで頂点を目指します。' : 'このあとプレーオフで日本一を目指します。'}</p>`,
     foot: '<button class="btn pri" data-a="closeModal">閉じる</button>' };
 };

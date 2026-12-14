@@ -199,7 +199,7 @@ SCREENS.trade = () => {
   const list = (tid, sel, key) => table('tr-' + key, [
     { k: 'c', l: '', h: p => `<input type="checkbox" data-c="trPick" data-k="${key}" data-id="${p.id}" ${sel.includes(p.id) ? 'checked' : ''} aria-label="選択">` },
     { k: 'n', l: '選手', v: p => p.name, h: p => `${pLink(p)} ${p.lv === 3 ? `<span class="tag">${lv3Name()}</span>` : p.lv === 1 ? '<span class="tag team">1軍</span>' : ''}` },
-    { k: 'pos', l: '位置', v: p => p.pos, h: p => isP(p) ? (p.pt === 'SP' ? '先発' : '救援') : POS_S[p.pos] },
+    { k: 'pos', l: '位置', v: p => p.pos, h: p => isP(p) ? ptMark(p) : POS_S[p.pos] },
     { k: 'age', l: '年齢', v: p => p.age, num: true, h: p => p.age },
     { k: 'o', l: '総合', v: ovr, h: p => av(ovr(p)) },
     { k: 'sal', l: '年俸', v: p => p.sal, num: true, h: p => fmtSal(p.sal) },

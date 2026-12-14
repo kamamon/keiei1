@@ -19,11 +19,11 @@ SCREENS.schedule = () => {
       const g = x.g; const hm = g.h === ut; const opp = hm ? g.a : g.h;
       let res = '';
       if (g.rain) res = '<span class="faint">雨天中止</span>';
-      else if (g.done) { const my = hm ? g.hs : g.as, op = hm ? g.as : g.hs; res = `<span class="wl ${my > op ? 'w' : my < op ? 'l' : 'd'}" style="width:24px;height:24px;font-size:12px">${my > op ? '勝' : my < op ? '敗' : '分'}</span> <span class="num">${my}-${op}</span>`; }
+      else if (g.done) { const my = hm ? g.hs : g.as, op = hm ? g.as : g.hs; res = `<span class="wl ${my > op ? 'w' : my < op ? 'l' : 'd'}" style="width:24px;height:24px;font-size:12px">${wlMark(my > op ? 'w' : my < op ? 'l' : 'd')}</span> <span class="num">${my}-${op}</span>`; }
       const box = g.id != null && G.boxes[g.id] ? `<button class="btn xs" data-a="box" data-id="${g.id}">詳細</button>` : '';
-      return `<tr class="${g.done ? '' : 'dim'}"><td class="small">${x.mk ? '予備日' : dayLabel(x.d)}</td><td>${hm ? 'vs' : '@'} ${tMark(opp)}</td><td class="small muted">${esc(hm ? stadiumName() : stadiumNameOf(g.h))}</td><td>${res}</td><td class="num">${g.done && hm && g.att ? comma(g.att) : ''}</td><td>${box}</td></tr>`;
+      return `<tr class="${g.done ? '' : 'dim'}"><td class="small${LG.mlb ? ' dow' : ''}">${x.mk ? '予備日' : dayStamp(x.d)}</td><td>${hm ? 'vs' : '@'} ${tMark(opp)}</td><td class="small muted">${esc(hm ? stadiumName() : stadiumNameOf(g.h))}</td><td>${res}</td><td class="num">${g.done && hm && g.att ? comma(g.att) : ''}</td><td>${box}</td></tr>`;
     }).join('');
-    return panel(m + '月', `<div class="tw"><table class="t compact"><thead><tr><th>日付</th><th>対戦</th><th>球場</th><th>結果</th><th class="num">観客</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`, { flush: true });
+    return panel(monthTitle(m), `<div class="tw"><table class="t compact"><thead><tr><th>日付</th><th>対戦</th><th>球場</th><th>結果</th><th class="num">観客</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`, { flush: true });
   }).join('');
   return `<h1 class="h1">日程・結果</h1><p class="lead">公式戦${LG.games}試合。ホーム${home.length}試合の観客は合計${fmtPeople(att)}（平均${home.length ? comma(att / home.length) : 0}人）。</p>
   ${tabs('sched', [['mine', '自球団の日程'], ['league', 'リーグ全体の結果']], tab)}<div class="stack">${html}</div>`;
@@ -34,7 +34,7 @@ function scheduleLeague() {
   const day = G.sched.days[sel] || [];
   const rows = day.map(g => `<tr><td>${tMark(g.a)}</td><td class="num">${g.done && !g.rain ? g.as : ''}</td><td class="center">-</td><td class="num">${g.done && !g.rain ? g.hs : ''}</td><td>${tMark(g.h)}</td><td class="small muted">${g.rain ? '雨天中止' : g.done ? '' : '試合前'}</td><td class="num small">${g.att ? comma(g.att) + '人' : ''}</td></tr>`).join('');
   return `<h1 class="h1">日程・結果</h1>${tabs('sched', [['mine', '自球団の日程'], ['league', 'リーグ全体の結果']], 'league')}
-  <div class="row" style="margin-bottom:10px"><button class="btn sm" data-a="lgDay" data-v="${sel - 1}" ${sel <= 0 ? 'disabled' : ''}>前の日</button><b>${dayLabel(sel)}</b><button class="btn sm" data-a="lgDay" data-v="${sel + 1}" ${sel >= G.sched.days.length - 1 ? 'disabled' : ''}>次の日</button></div>
+  <div class="row" style="margin-bottom:10px"><button class="btn sm" data-a="lgDay" data-v="${sel - 1}" ${sel <= 0 ? 'disabled' : ''}>前の日</button><b>${dayStamp(sel)}</b><button class="btn sm" data-a="lgDay" data-v="${sel + 1}" ${sel >= G.sched.days.length - 1 ? 'disabled' : ''}>次の日</button></div>
   ${panel('', rows ? `<table class="t"><thead><tr><th>ビジター</th><th></th><th></th><th></th><th>ホーム</th><th></th><th class="num">観客</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">この日は試合がありません（移動日・オールスター休み）</div>', { flush: true })}`;
 }
 ACT.lgDay = el => { UI.f.leagueDay = clamp(+el.dataset.v, 0, G.sched.days.length - 1); render(); };
@@ -45,19 +45,19 @@ function lineScore(b) {
   const n = Math.max(9, b.line[0].length, b.line[1].length);
   const head = Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join('');
   const row = (i, tid) => `<tr><td class="tn">${esc(tShort(tid))}</td>${Array.from({ length: n }, (_, k) => `<td>${b.line[i][k] != null ? b.line[i][k] : ''}</td>`).join('')}<td class="tot">${i ? b.hs : b.as}</td><td class="he">${b.hits ? b.hits[i] : ''}</td><td class="he">${b.errs ? b.errs[i] : ''}</td></tr>`;
-  return `<div class="ls"><table><thead><tr><th></th>${head}<th>計</th><th>安</th><th>失</th></tr></thead><tbody>${row(0, b.a)}${row(1, b.h)}</tbody></table></div>`;
+  return `<div class="ls"><table><thead><tr><th></th>${head}${LG.mlb ? '<th>R</th><th>H</th><th>E</th>' : '<th>計</th><th>安</th><th>失</th>'}</tr></thead><tbody>${row(0, b.a)}${row(1, b.h)}</tbody></table></div>`;
 }
 MODALS.box = ({ id }) => {
   const b = G.boxes[id]; if (!b) return { title: '試合', body: '<p>この試合の詳細は保存されていません。</p>' };
   const side = i => {
     const bx = b.box[i]; const tid = i ? b.h : b.a;
     const bat = `<table class="t compact"><thead><tr><th></th><th>打者</th><th class="num">打数</th><th class="num">安打</th><th class="num">打点</th><th class="num">本</th><th class="num">四死</th><th class="num">三振</th></tr></thead><tbody>${bx.bat.map(r => { const p = P_(r.id); return `<tr><td class="small muted">${POS_S[r.pos]}</td><td>${p ? pLink(p) : '?'}</td><td class="num">${r.ab}</td><td class="num">${r.h}</td><td class="num">${r.rbi}</td><td class="num">${r.hr || ''}</td><td class="num">${r.bb || ''}</td><td class="num">${r.so || ''}</td></tr>`; }).join('')}</tbody></table>`;
-    const pit = `<table class="t compact"><thead><tr><th>投手</th><th></th><th class="num">回</th><th class="num">球数</th><th class="num">安</th><th class="num">失</th><th class="num">自責</th><th class="num">四死</th><th class="num">三振</th></tr></thead><tbody>${bx.pit.map(r => { const p = P_(r.id); return `<tr><td>${p ? pLink(p) : '?'}</td><td>${r.dec ? `<span class="tag ${r.dec === '勝' ? 'b' : r.dec === '敗' ? 'o' : 'lamp'}">${r.dec}</span>` : ''}</td><td class="num">${fmtIP(r.outs)}</td><td class="num">${r.pc}</td><td class="num">${r.h}</td><td class="num">${r.r}</td><td class="num">${r.er}</td><td class="num">${r.bb}</td><td class="num">${r.so}</td></tr>`; }).join('')}</tbody></table>`;
+    const pit = `<table class="t compact"><thead><tr><th>投手</th><th></th><th class="num">回</th><th class="num">球数</th><th class="num">安</th><th class="num">失</th><th class="num">自責</th><th class="num">四死</th><th class="num">三振</th></tr></thead><tbody>${bx.pit.map(r => { const p = P_(r.id); return `<tr><td>${p ? pLink(p) : '?'}</td><td>${r.dec ? `<span class="tag dec ${r.dec === '勝' ? 'b' : r.dec === '敗' ? 'o' : 'lamp'}">${decMark(r.dec)}</span>` : ''}</td><td class="num">${fmtIP(r.outs)}</td><td class="num">${r.pc}</td><td class="num">${r.h}</td><td class="num">${r.r}</td><td class="num">${r.er}</td><td class="num">${r.bb}</td><td class="num">${r.so}</td></tr>`; }).join('')}</tbody></table>`;
     return `<div><h4 style="margin:6px 0">${tMark(tid, true)}</h4><div class="tw">${bat}</div><div class="tw" style="margin-top:8px">${pit}</div></div>`;
   };
-  const log = (b.log || []).map(l => `<li><span class="d">${l.inn}回${l.half ? '裏' : '表'}</span><span class="tx">${l.k === 'chg' ? '<span class="faint">' + esc(l.t) + '</span>' : `${l.k === 'hr' ? '<b>' : ''}${esc(l.t)}${l.k === 'hr' ? '</b>' : ''}${l.sc ? ` <span class="num faint">${l.sc[0]}-${l.sc[1]}</span>` : ''}`}</span></li>`).join('');
+  const log = (b.log || []).map(l => `<li><span class="d${LG.mlb ? ' inn' : ''}">${LG.mlb ? `<i>${l.half ? '▼' : '▲'}</i>${l.inn}` : `${l.inn}回${l.half ? '裏' : '表'}`}</span><span class="tx">${l.k === 'chg' ? '<span class="faint">' + esc(l.t) + '</span>' : `${l.k === 'hr' ? '<b>' : ''}${esc(l.t)}${l.k === 'hr' ? '</b>' : ''}${l.sc ? ` <span class="num faint">${l.sc[0]}-${l.sc[1]}</span>` : ''}`}</span></li>`).join('');
   return { title: `${esc(tShort(b.a))} ${b.as} - ${b.hs} ${esc(tShort(b.h))}`, size: 'wide',
-    body: `<div class="small muted" style="margin-bottom:8px">${esc(b.date)}${b.day ? '(' + b.day + ')' : ''}　${esc(stadiumNameOf(b.h))}${b.att ? '　観客 ' + comma(b.att) + '人' : ''}${b.post ? '　ポストシーズン' : ''}</div>
+    body: `<div class="small muted" style="margin-bottom:8px">${boxDate(b)}　${esc(stadiumNameOf(b.h))}${b.att ? '　観客 ' + comma(b.att) + '人' : ''}${b.post ? '　ポストシーズン' : ''}</div>
       ${lineScore(b)}
       ${log ? `<h4 style="margin:14px 0 4px">得点経過</h4><ul class="news">${log}</ul>` : ''}
       <div class="grid g2" style="margin-top:14px">${side(0)}${side(1)}</div>` };
@@ -78,12 +78,12 @@ SCREENS.standings = () => {
       { k: 'rs', l: '得点', h: x => x.t.rec.rs, num: true }, { k: 'ra', l: '失点', h: x => x.t.rec.ra, num: true },
       { k: 'hm', l: 'ホーム', h: x => `${x.t.rec.hw}-${x.t.rec.hl}`, num: true },
       { k: 'il', l: '交流戦', h: x => `${x.t.rec.il[0]}-${x.t.rec.il[1]}`, num: true },
-      { k: 'st', l: '連続', h: x => x.t.rec.strk > 0 ? x.t.rec.strk + '連勝' : x.t.rec.strk < 0 ? (-x.t.rec.strk) + '連敗' : '' },
+      { k: 'st', l: '連続', h: x => strkStr(x.t.rec.strk) },
       { k: 'att', l: '平均観客', h: x => x.t.att && x.t.att.g ? comma(x.t.att.tot / x.t.att.g) : '―', num: true }
     ], st, { rowCls: x => x.t.id === ut ? 'me' : '' }), { flush: true });
   };
   const T = uT();
-  const vs = G.teams.filter(t => t.id !== ut).map(t => { const v = T.rec.vs[t.id] || [0, 0, 0]; return `<tr><td>${tMark(t.id)}</td><td class="num">${v[0]}勝${v[1]}敗${v[2] ? v[2] + '分' : ''}</td></tr>`; }).join('');
+  const vs = G.teams.filter(t => t.id !== ut).map(t => { const v = T.rec.vs[t.id] || [0, 0, 0]; return `<tr><td>${tMark(t.id)}</td><td class="num">${recStr(v[0], v[1], v[2])}</td></tr>`; }).join('');
   return `<h1 class="h1">順位表</h1><p class="lead">各リーグ上位3球団がプレーオフへ進み、勝ち抜いた2球団がグランドシリーズで日本一を争います。</p>
   ${G.post ? postBracket() : ''}
   <div class="stack">${one(0)}${one(1)}
@@ -184,7 +184,7 @@ function standingsMLB() {
     { k: 'rs', l: '得点', h: x => x.t.rec.rs, num: true }, { k: 'ra', l: '失点', h: x => x.t.rec.ra, num: true },
     { k: 'hm', l: 'ホーム', h: x => `${x.t.rec.hw}-${x.t.rec.hl}`, num: true },
     { k: 'l10', l: '直近10', h: x => `${x.t.rec.l10.filter(v => v === 1).length}-${x.t.rec.l10.filter(v => v === 0).length}`, num: true },
-    { k: 'st', l: '連続', h: x => x.t.rec.strk > 0 ? x.t.rec.strk + '連勝' : x.t.rec.strk < 0 ? (-x.t.rec.strk) + '連敗' : '' },
+    { k: 'st', l: '連続', h: x => strkStr(x.t.rec.strk) },
     { k: 'att', l: '平均観客', h: x => x.t.att && x.t.att.g ? comma(x.t.att.tot / x.t.att.g) : '―', num: true }
   ];
   const lgHtml = lg => {
@@ -193,7 +193,7 @@ function standingsMLB() {
     return divs + panel(`${LEAGUES[lg]} ワイルドカード`, table('stw' + lg, cols('stw' + lg, true), wc, { rowCls: x => (x.t.id === ut ? 'me' : '') + (x.rank === 3 ? ' wc-cut' : '') }), { flush: true });
   };
   const lgSel = +(getTab('stLg', String(T.league)));
-  const vs = G.teams.filter(t => t.id !== ut && (t.league === T.league || (T.rec.vs[t.id] && T.rec.vs[t.id][0] + T.rec.vs[t.id][1] > 0))).map(t => { const v = T.rec.vs[t.id] || [0, 0, 0]; return `<tr><td>${tMark(t.id)}</td><td class="num">${v[0]}勝${v[1]}敗</td></tr>`; }).join('');
+  const vs = G.teams.filter(t => t.id !== ut && (t.league === T.league || (T.rec.vs[t.id] && T.rec.vs[t.id][0] + T.rec.vs[t.id][1] > 0))).map(t => { const v = T.rec.vs[t.id] || [0, 0, 0]; return `<tr><td>${tMark(t.id)}</td><td class="num">${recStr(v[0], v[1])}</td></tr>`; }).join('');
   return `<h1 class="h1">順位表</h1><p class="lead">各リーグの地区1位3球団と、それ以外で勝率の高い3球団（ワイルドカード）がポストシーズンへ。上位2シードはワイルドカードシリーズが免除され、勝ち抜いた2球団がワールドシリーズで頂点を争います。</p>
   ${G.post ? postBracket() : ''}
   <div class="row" style="margin-bottom:12px">${seg('stLgSel', [['0', LEAGUES[0]], ['1', LEAGUES[1]]], lgSel)}</div>
@@ -207,7 +207,7 @@ function postBracketMLB() {
   const col = (k, n, when) => `<div><h4 style="margin:0 0 6px">${n}</h4>${[0, 1].map(lg => ser(k, lg).map(sline).join('')).join('') || `<span class="muted small">${when}</span>`}</div>`;
   const seeds = [0, 1].map(lg => `<div class="small"><b>${LEAGUES[lg]}</b>　${P.seeds[lg].map((id, i) => `${i + 1}.${esc(tShort(id))}`).join('　')}</div>`).join('');
   return panel('ポストシーズン', `${seeds}<div class="grid g4" style="margin-top:10px">
-    ${col('wc', 'ワイルドカードシリーズ（3試合）', '10月第1週')}${col('ds', '地区シリーズ（5試合）', '10月第2週')}${col('lcs', 'リーグ優勝決定シリーズ（7試合）', '10月第3週')}
-    <div><h4 style="margin:0 0 6px">ワールドシリーズ（7試合）</h4>${ser('ws').map(sline).join('') || '<span class="muted small">10月第4週</span>'}${P.champ != null ? `<p><b>ワールドチャンピオン：${tMark(P.champ, true)}</b>${P.mvp != null && P_(P.mvp) ? `<br><span class="small">シリーズMVP ${pLinkId(P.mvp)}</span>` : ''}</p>` : ''}</div>
+    ${col('wc', 'ワイルドカードシリーズ（3試合）', 'OCT W1')}${col('ds', '地区シリーズ（5試合）', 'OCT W2')}${col('lcs', 'リーグ優勝決定シリーズ（7試合）', 'OCT W3')}
+    <div><h4 style="margin:0 0 6px">ワールドシリーズ（7試合）</h4>${ser('ws').map(sline).join('') || '<span class="muted small">OCT W4</span>'}${P.champ != null ? `<p><b>ワールドチャンピオン：${tMark(P.champ, true)}</b>${P.mvp != null && P_(P.mvp) ? `<br><span class="small">シリーズMVP ${pLinkId(P.mvp)}</span>` : ''}</p>` : ''}</div>
   </div>`, { cls: 'hl' });
 }
