@@ -95,6 +95,7 @@ function applyEdit(p, d) {
   }
   applyTraitsEdit(p, d.tr);
   p._fx = null;
+  DIST = { key: '', d: null };   // データのリーグ内の位置を計算し直す
   G.flags.edited = (G.flags.edited || 0) + 1;
   touch();
   return { ok: true, msgs };
@@ -114,6 +115,110 @@ function applyTraitsEdit(p, t) {
     if (t.fr != null || p.pos === 'C') { out.fr = clT(+t.fr || 0); out.pt = r2(+t.pt || 0); }
   }
   p.tr = out; p._sty = null; p._mk = null;
+}
+
+/* ---------- データ（計測値）の編集 ----------
+   データは能力（p.a）と個性（p.tr）から計算している。データの数値を変えるときは、
+   つながっている能力・個性（link）を動かして合わせ、それで届かない分は計測の個人差（ind）で合わせる。
+   連動を外したときは個人差だけを動かす（能力・個性は変えないので、試合の結果は変わらない）。
+   link は 'a:能力' または 's:個性の軸'、ind は個性に入っている個人差の項目、r は個人差の幅 */
+const ED_SPEC_B = [
+  ['スイング・打球', [
+    { k: 'bs', link: 'a:pow', ind: 'bs' }, { k: 'sl', link: 's:sw' }, { k: 'aa', link: 's:la' }, { k: 'rt', link: 'a:con' },
+    { k: 'evx', m: 'ev', est: true, link: 'a:pow', ind: 'ev', r: 8 }
+  ]],
+  ['選球・ミート', [{ k: 'swg', link: 's:ag' }, { k: 'ch', link: 'a:eye' }, { k: 'ct', link: 'a:con' }]],
+  ['走塁・守備', [
+    { k: 'spr', link: 'a:spd', ind: 'sp' }, { k: 'h1', link: 'a:spd', ind: 'sp' }, { k: 'arm', link: 'a:arm', ind: 'ar' },
+    { k: 'jp', link: 'a:fld', ind: 'jp' }, { k: 'oaa', link: 'a:fld', ind: 'jp' },
+    { k: 'pop', link: 'a:arm', ind: 'pt', c: true }, { k: 'frm', link: 's:fr', c: true }
+  ]]
+];
+const ED_SPEC_P = [
+  ['球威・フォーム', [{ k: 'mxv', link: 'a:vel' }, { k: 'ext', ind: 'ex' }, { k: 'rh', ind: 'rh' }, { k: 'zone', link: 's:zn' }]]
+];
+function edSpecs(d) { return d.pos === 'P' ? ED_SPEC_P : ED_SPEC_B.map(([g, l]) => [g, l.filter(s => !s.c || d.pos === 'C')]); }
+function edSpec(d, k) { for (const [, l] of edSpecs(d)) { const s = l.find(x => x.k === k); if (s) return s; } return null; }
+/* データの名前・単位・桁の元になる項目（打球速度の見込みは平均打球速度と同じ） */
+function edMk(k) { return k === 'evx' ? 'ev' : k; }
+function edDec(k) { const f = (MET[edMk(k)] || {}).f; return f === 'avg' ? 3 : f || 0; }
+/* 下書きを選手のように見立てる（データの計算用）。捕手のフレーミングは保存するときと同じ0から */
+function edProbe(d) {
+  if (!d.tr) d.tr = {};
+  if (d.pos === 'C' && d.tr.fr == null) { d.tr.fr = 0; if (d.tr.pt == null) d.tr.pt = 0; }
+  return { id: d.id, pos: d.pos, pt: d.pt, thr: d.thr, bats: d.bats, a: d.a, cap: d.cap, tr: d.tr, sk: d.sk, sub: d.sub };
+}
+function edMetVal(d, k, pr) { pr = pr || edProbe(d); if (d.pos === 'P') return pitTrack(pr)[k]; return k === 'evx' ? evMu(pr) : batTrack(pr)[k]; }
+function edPitchRow(d, t, pr) { return pitchRows(pr || edProbe(d)).find(r => r.t === t) || null; }
+/* 能力の球速とつながる直球：ストレート、なければ速球系の最初の球（データの「直球」と同じ決め方） */
+function edMainFb(d) {
+  const L = ((d.tr && d.tr.ar) || []).filter(x => PITCH[x.t]).sort((a, b) => PITCH_ORDER.indexOf(a.t) - PITCH_ORDER.indexOf(b.t));
+  const x = L.find(y => y.t === 'FF') || L.find(y => PITCH[y.t].fam === 'fb') || L[0];
+  return x ? x.t : null;
+}
+function edLinkVar(link) {
+  const [t, k] = link.split(':');
+  if (t === 'a') { const [lo, hi] = attrRange(k); return { t: 'a', k, lo, hi }; }
+  return { t: 's', k, lo: -2.5, hi: 2.5 };
+}
+function edVars(spec, linked) {
+  const L = [];
+  if (linked && spec.link) L.push(edLinkVar(spec.link));
+  if (spec.ind) L.push({ t: 'i', k: spec.ind, lo: -(spec.r || 6), hi: spec.r || 6 });
+  return L;
+}
+/* 連動を外したときは、個人差のない項目（能力・個性とだけつながる項目）は変えられない */
+function edCanEdit(spec, linked) { return !!((linked && spec.link) || spec.ind); }
+function edGetVar(d, v) {
+  if (v.t === 'a') return +d.a[v.k] || 0;
+  if (v.t === 'x') { const x = (d.tr.ar || []).find(y => y.t === v.pt); return x ? +x[v.k] || 0 : 0; }
+  return +d.tr[v.k] || 0;
+}
+function edSetVar(d, v, x) {
+  x = clamp(x, v.lo, v.hi);
+  if (v.t === 'a') d.a[v.k] = x;
+  else if (v.t === 'x') { const y = (d.tr.ar || []).find(z => z.t === v.pt); if (y) y[v.k] = x; }
+  else d.tr[v.k] = x;
+}
+/* 目標の値になるように、vars を順に動かす（どれも値を一方向に動かすので、二分法で探す） */
+function edSolve(d, vars, get, target, tol) {
+  for (const v of vars) {
+    const x0 = edGetVar(d, v);
+    const f = x => { edSetVar(d, v, x); return get(); };
+    const a = f(v.lo), b = f(v.hi);
+    if (!isFinite(a) || !isFinite(b) || Math.abs(b - a) < 1e-9) { edSetVar(d, v, x0); continue; }
+    const up = b > a; let lo = v.lo, hi = v.hi, x;
+    if (up ? target <= a : target >= a) x = v.lo;
+    else if (up ? target >= b : target <= b) x = v.hi;
+    else { for (let i = 0; i < 48; i++) { const m = (lo + hi) / 2; if ((f(m) < target) === up) lo = m; else hi = m; } x = (lo + hi) / 2; }
+    edSetVar(d, v, Math.round(x * 100) / 100);
+    if (v.t === 'a') d.cap[v.k] = Math.max(+d.cap[v.k] || 0, d.a[v.k]);
+    if (Math.abs(get() - target) <= tol) return true;
+  }
+  return Math.abs(get() - target) <= tol;
+}
+/* データ1項目を目標の値にする。戻り値の v は実際になった値 */
+function edSetMet(d, k, target, linked) {
+  const spec = edSpec(d, k); if (!spec || !edCanEdit(spec, linked) || !isFinite(target)) return null;
+  const tol = 0.5 * Math.pow(10, -edDec(k)) + 1e-9;
+  const get = () => edMetVal(d, k);
+  if (Math.abs(get() - target) <= tol) return { ok: true, v: get() };   // 表示どおりの値なら動かさない
+  const ok = edSolve(d, edVars(spec, linked), get, target, tol);
+  return { ok, v: get() };
+}
+/* 球種ごとの球速・回転数・回転効率。直球の球速は（連動させるとき）能力の球速を動かす */
+function edSetPitch(d, t, fld, target, linked) {
+  const x = ((d.tr && d.tr.ar) || []).find(y => y.t === t); if (!x || !isFinite(target)) return null;
+  const vars = [];
+  if (fld === 'velo') { if (linked && edMainFb(d) === t) vars.push(edLinkVar('a:vel')); vars.push({ t: 'x', pt: t, k: 'v', lo: -12, hi: 12 }); }
+  else if (fld === 'spin') vars.push({ t: 'x', pt: t, k: 's', lo: -6, hi: 6 });
+  else if (fld === 'eff') vars.push({ t: 'x', pt: t, k: 'e', lo: -6, hi: 6 });
+  else return null;
+  const get = () => { const r = edPitchRow(d, t); return r ? r[fld] : NaN; };
+  const tol = fld === 'velo' ? 0.05 : fld === 'spin' ? 5 : 0.5;
+  if (Math.abs(get() - target) <= tol) return { ok: true, v: get() };
+  const ok = edSolve(d, vars, get, target, tol);
+  return { ok, v: get() };
 }
 
 /* 新しい選手を作る。dest：'u2'（自球団の支配下）／'u3'（自球団の育成）／'t:球団番号'／'free'（自由契約） */

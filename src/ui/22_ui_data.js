@@ -9,14 +9,15 @@ function pctBar(pct, good) {
   return `<span class="pb ${c}" title="リーグの中で上から${100 - pct}%あたり"><i style="width:${pct}%"></i><b style="left:${pct}%">${pct}</b></span>`;
 }
 /* メジャー版は速さにマイル、走る速さにフィート毎秒、長さにフィートを添える */
-function metSub(k, v) {
+function metSubTxt(k, v) {
   if (!LG.mlb || v == null || !isFinite(v)) return '';
   const M = MET[k] || {};
-  if (M.sp) return `<span class="mu">${(v / 1.609344).toFixed(k === 'mxv' ? 0 : 1)}mph</span>`;
-  if (k === 'spr') return `<span class="mu">${(v * 3.28084).toFixed(1)}ft/s</span>`;
-  if (k === 'ext' || k === 'rh') return `<span class="mu">${(v * 3.28084).toFixed(1)}ft</span>`;
+  if (M.sp) return `${(v / 1.609344).toFixed(k === 'mxv' ? 0 : 1)}mph`;
+  if (k === 'spr') return `${(v * 3.28084).toFixed(1)}ft/s`;
+  if (k === 'ext' || k === 'rh') return `${(v * 3.28084).toFixed(1)}ft`;
   return '';
 }
+function metSub(k, v) { const s = metSubTxt(k, v); return s ? `<span class="mu">${s}</span>` : ''; }
 function metRow(p, k, v, o) {
   o = o || {};
   const M = MET[k]; if (!M) return '';

@@ -471,7 +471,7 @@ table.t.compact td { padding: 4px 6px; } table.t.compact th { padding: 5px 6px; 
 /* ===== 選手の編集 ===== */
 .g-edit { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
 .ed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
-.ed-col { display: grid; gap: 14px; min-width: 0; }
+.ed-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .ed-sec { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
 .ed-sec h4 { margin: 0 0 10px; font-size: 14px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 .ed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px 12px; }
@@ -601,9 +601,36 @@ td .mu { display: inline; margin-left: 4px; }
 .tre { display: grid; gap: 8px; }
 .tre .ax { grid-template-columns: 84px minmax(0, 1fr) 96px; }
 .tre input[type=range] { width: 100%; }
-.ars-ed { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; margin-top: 8px; }
-.ars-ed label { display: grid; grid-template-columns: auto minmax(0, 1fr) 56px 72px; gap: 6px; align-items: center; font-size: 12.5px; }
-.ars-ed input[type=number] { width: 56px; }
+.ars-ed { display: grid; grid-template-columns: repeat(auto-fill, minmax(226px, 1fr)); gap: 6px 12px; margin-top: 8px; }
+.ars-ed label { display: grid; grid-template-columns: auto minmax(0, 1fr) 44px 62px; gap: 5px; align-items: center; font-size: 11.5px; }
+.ars-ed label > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ars-ed label > span.w { grid-column: 2 / -1; }
+.ars-ed input[type=number] { width: 44px; padding-left: 4px; padding-right: 4px; }
+.ars-ed select { width: 62px; padding-left: 5px; padding-right: 0; }
+/* 編集画面のデータ（計測値）：緑は能力、黄は個性、点線は個人差とつながる */
+.edm-link { font-weight: 600; }
+.edm-g { margin: 12px 0 2px; font-size: 12px; font-weight: 600; color: var(--ink3); letter-spacing: .04em; }
+.edm { display: grid; }
+.edm-r { display: grid; grid-template-columns: minmax(0, 1fr) 88px 150px; align-items: center; gap: 4px 10px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.edm-r:last-child { border-bottom: 0; }
+.edm-r .inp { width: 88px; padding-top: 4px; padding-bottom: 4px; }
+.edm-n small { margin-left: 5px; font-size: 10.5px; color: var(--ink3); }
+.edm-m { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; min-width: 0; }
+.edm-u { font-size: 11.5px; color: var(--ink3); white-space: nowrap; min-width: 34px; }
+.edm-u .mu { display: inline; margin-left: 5px; }
+.edm-r.dis .edm-n, .edm-r.dis .inp { opacity: .5; }
+.lk { display: inline-block; font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 3px; border: 1px solid var(--line2); color: var(--ink2); white-space: nowrap; vertical-align: 1px; }
+.lk.ab { border-color: var(--ball); color: var(--ball); }
+.lk.st { border-color: var(--strike); color: var(--strike); }
+.lk.ind { border-style: dashed; color: var(--ink3); }
+.lk.off { color: var(--ink3); opacity: .7; }
+table.t.pm-ed { width: auto; }
+table.pm-ed td, table.pm-ed th { padding: 3px 5px; }
+table.pm-ed th small { display: block; font-size: 10px; color: var(--ink3); font-weight: 400; }
+table.pm-ed .inp { width: 66px; padding: 4px 6px; }
+table.pm-ed .inp[data-k="eff"] { width: 52px; }
+table.pm-ed .mu { display: block; font-size: 10.5px; }
+@media (max-width: 480px) { .edm-r { grid-template-columns: minmax(0, 1fr) 80px 92px; gap: 4px 8px; } .edm-r .inp { width: 80px; } }
 @media (max-width: 560px) {
   .mrow { grid-template-columns: minmax(0, 1fr) 80px 84px; gap: 6px; font-size: 12.5px; }
   .ax, .tre .ax { grid-template-columns: 64px minmax(0, 1fr) 72px; font-size: 12px; }
@@ -3137,18 +3164,33 @@ function pickStarter(tid, roles, dayNo) {
   const p = maxBy(cands, x => spOvr(x) + x.a.sta * 0.2);
   p.ls = dayNo; return p;
 }
+/* 疲れた選手を休ませる。捕手は疲れていなくても、週に1日ほどは控えの捕手に任せる（正捕手は全試合の8割ほどに出る）。
+   その週に4試合以上マスクをかぶった捕手は、次の試合を p4（5試合以上なら p5）の確率で休む */
+const C_REST = { from: 4, p4: 0.25, p5: 0.6 };
 function restTired(tid, lu) {
   const inLu = new Set(lu.map(x => x.p.id));
   const bench = rosterLv(tid, 1).filter(p => !isP(p) && p.injW === 0 && !inLu.has(p.id) && !benched(p));
-  return lu.map(x => {
-    if (x.p.fat >= 78 && chance(0.7) && bench.length) {
-      const rep = maxBy(bench, p => slotScore(p, x.pos) + (x.pos === 'C' && !canCatch(p) ? -40 : 0));
-      if (rep && slotScore(rep, x.pos) > slotScore(x.p, x.pos) - 25 && (x.pos !== 'C' || canCatch(rep))) {
-        bench.splice(bench.indexOf(rep), 1); return { p: rep, pos: x.pos };
-      }
+  const out = lu.slice();
+  for (let i = 0; i < out.length; i++) {
+    const x = out[i];
+    const tired = x.p.fat >= 78 && chance(0.7);
+    const dayOff = !tired && x.pos === 'C' && x.p.wkG >= C_REST.from && chance(x.p.wkG > C_REST.from ? C_REST.p5 : C_REST.p4);
+    if (!(tired || dayOff) || !bench.length) continue;
+    const thr = dayOff ? 40 : 25;
+    const rep = maxBy(bench, p => slotScore(p, x.pos) + (x.pos === 'C' && !canCatch(p) ? -40 : 0));
+    if (rep && slotScore(rep, x.pos) > slotScore(x.p, x.pos) - thr && (x.pos !== 'C' || canCatch(rep))) {
+      bench.splice(bench.indexOf(rep), 1); out[i] = { p: rep, pos: x.pos }; continue;
     }
-    return x;
-  });
+    // 控えに捕手がいないときは、指名打者などで出ている捕手がマスクをかぶり、空いた位置にベンチの選手が入る
+    if (x.pos !== 'C') continue;
+    const j = out.findIndex((y, k) => k !== i && y.pos !== 'C' && canCatch(y.p) && slotScore(y.p, 'C') > slotScore(x.p, 'C') - thr);
+    if (j < 0) continue;
+    const fill = maxBy(bench, p => slotScore(p, out[j].pos));
+    if (!fill) continue;
+    bench.splice(bench.indexOf(fill), 1);
+    out[i] = { p: out[j].p, pos: 'C' }; out[j] = { p: fill, pos: out[j].pos };
+  }
+  return out;
 }
 
 function setupSide(tid, idx, S) {
@@ -6498,8 +6540,9 @@ function weeklyMorale(weekRes) {
     }
   }
 }
+/* 試合に出た野手の疲れ（捕手の重い負担は、週に1日ほど控えに任せる休みで表す：restTired） */
 function batterFatigue(res) {
-  for (const id of res.bp) { const p = P_(id); if (p) p.fat = Math.min(100, p.fat + (p.pos === 'C' ? 4 : 2.2)); }
+  for (const id of res.bp) { const p = P_(id); if (p) p.fat = Math.min(100, p.fat + 2.2); }
 }
 
 /* ---------- 故障 ---------- */
@@ -7452,6 +7495,7 @@ function applyEdit(p, d) {
   }
   applyTraitsEdit(p, d.tr);
   p._fx = null;
+  DIST = { key: '', d: null };   // データのリーグ内の位置を計算し直す
   G.flags.edited = (G.flags.edited || 0) + 1;
   touch();
   return { ok: true, msgs };
@@ -7471,6 +7515,110 @@ function applyTraitsEdit(p, t) {
     if (t.fr != null || p.pos === 'C') { out.fr = clT(+t.fr || 0); out.pt = r2(+t.pt || 0); }
   }
   p.tr = out; p._sty = null; p._mk = null;
+}
+
+/* ---------- データ（計測値）の編集 ----------
+   データは能力（p.a）と個性（p.tr）から計算している。データの数値を変えるときは、
+   つながっている能力・個性（link）を動かして合わせ、それで届かない分は計測の個人差（ind）で合わせる。
+   連動を外したときは個人差だけを動かす（能力・個性は変えないので、試合の結果は変わらない）。
+   link は 'a:能力' または 's:個性の軸'、ind は個性に入っている個人差の項目、r は個人差の幅 */
+const ED_SPEC_B = [
+  ['スイング・打球', [
+    { k: 'bs', link: 'a:pow', ind: 'bs' }, { k: 'sl', link: 's:sw' }, { k: 'aa', link: 's:la' }, { k: 'rt', link: 'a:con' },
+    { k: 'evx', m: 'ev', est: true, link: 'a:pow', ind: 'ev', r: 8 }
+  ]],
+  ['選球・ミート', [{ k: 'swg', link: 's:ag' }, { k: 'ch', link: 'a:eye' }, { k: 'ct', link: 'a:con' }]],
+  ['走塁・守備', [
+    { k: 'spr', link: 'a:spd', ind: 'sp' }, { k: 'h1', link: 'a:spd', ind: 'sp' }, { k: 'arm', link: 'a:arm', ind: 'ar' },
+    { k: 'jp', link: 'a:fld', ind: 'jp' }, { k: 'oaa', link: 'a:fld', ind: 'jp' },
+    { k: 'pop', link: 'a:arm', ind: 'pt', c: true }, { k: 'frm', link: 's:fr', c: true }
+  ]]
+];
+const ED_SPEC_P = [
+  ['球威・フォーム', [{ k: 'mxv', link: 'a:vel' }, { k: 'ext', ind: 'ex' }, { k: 'rh', ind: 'rh' }, { k: 'zone', link: 's:zn' }]]
+];
+function edSpecs(d) { return d.pos === 'P' ? ED_SPEC_P : ED_SPEC_B.map(([g, l]) => [g, l.filter(s => !s.c || d.pos === 'C')]); }
+function edSpec(d, k) { for (const [, l] of edSpecs(d)) { const s = l.find(x => x.k === k); if (s) return s; } return null; }
+/* データの名前・単位・桁の元になる項目（打球速度の見込みは平均打球速度と同じ） */
+function edMk(k) { return k === 'evx' ? 'ev' : k; }
+function edDec(k) { const f = (MET[edMk(k)] || {}).f; return f === 'avg' ? 3 : f || 0; }
+/* 下書きを選手のように見立てる（データの計算用）。捕手のフレーミングは保存するときと同じ0から */
+function edProbe(d) {
+  if (!d.tr) d.tr = {};
+  if (d.pos === 'C' && d.tr.fr == null) { d.tr.fr = 0; if (d.tr.pt == null) d.tr.pt = 0; }
+  return { id: d.id, pos: d.pos, pt: d.pt, thr: d.thr, bats: d.bats, a: d.a, cap: d.cap, tr: d.tr, sk: d.sk, sub: d.sub };
+}
+function edMetVal(d, k, pr) { pr = pr || edProbe(d); if (d.pos === 'P') return pitTrack(pr)[k]; return k === 'evx' ? evMu(pr) : batTrack(pr)[k]; }
+function edPitchRow(d, t, pr) { return pitchRows(pr || edProbe(d)).find(r => r.t === t) || null; }
+/* 能力の球速とつながる直球：ストレート、なければ速球系の最初の球（データの「直球」と同じ決め方） */
+function edMainFb(d) {
+  const L = ((d.tr && d.tr.ar) || []).filter(x => PITCH[x.t]).sort((a, b) => PITCH_ORDER.indexOf(a.t) - PITCH_ORDER.indexOf(b.t));
+  const x = L.find(y => y.t === 'FF') || L.find(y => PITCH[y.t].fam === 'fb') || L[0];
+  return x ? x.t : null;
+}
+function edLinkVar(link) {
+  const [t, k] = link.split(':');
+  if (t === 'a') { const [lo, hi] = attrRange(k); return { t: 'a', k, lo, hi }; }
+  return { t: 's', k, lo: -2.5, hi: 2.5 };
+}
+function edVars(spec, linked) {
+  const L = [];
+  if (linked && spec.link) L.push(edLinkVar(spec.link));
+  if (spec.ind) L.push({ t: 'i', k: spec.ind, lo: -(spec.r || 6), hi: spec.r || 6 });
+  return L;
+}
+/* 連動を外したときは、個人差のない項目（能力・個性とだけつながる項目）は変えられない */
+function edCanEdit(spec, linked) { return !!((linked && spec.link) || spec.ind); }
+function edGetVar(d, v) {
+  if (v.t === 'a') return +d.a[v.k] || 0;
+  if (v.t === 'x') { const x = (d.tr.ar || []).find(y => y.t === v.pt); return x ? +x[v.k] || 0 : 0; }
+  return +d.tr[v.k] || 0;
+}
+function edSetVar(d, v, x) {
+  x = clamp(x, v.lo, v.hi);
+  if (v.t === 'a') d.a[v.k] = x;
+  else if (v.t === 'x') { const y = (d.tr.ar || []).find(z => z.t === v.pt); if (y) y[v.k] = x; }
+  else d.tr[v.k] = x;
+}
+/* 目標の値になるように、vars を順に動かす（どれも値を一方向に動かすので、二分法で探す） */
+function edSolve(d, vars, get, target, tol) {
+  for (const v of vars) {
+    const x0 = edGetVar(d, v);
+    const f = x => { edSetVar(d, v, x); return get(); };
+    const a = f(v.lo), b = f(v.hi);
+    if (!isFinite(a) || !isFinite(b) || Math.abs(b - a) < 1e-9) { edSetVar(d, v, x0); continue; }
+    const up = b > a; let lo = v.lo, hi = v.hi, x;
+    if (up ? target <= a : target >= a) x = v.lo;
+    else if (up ? target >= b : target <= b) x = v.hi;
+    else { for (let i = 0; i < 48; i++) { const m = (lo + hi) / 2; if ((f(m) < target) === up) lo = m; else hi = m; } x = (lo + hi) / 2; }
+    edSetVar(d, v, Math.round(x * 100) / 100);
+    if (v.t === 'a') d.cap[v.k] = Math.max(+d.cap[v.k] || 0, d.a[v.k]);
+    if (Math.abs(get() - target) <= tol) return true;
+  }
+  return Math.abs(get() - target) <= tol;
+}
+/* データ1項目を目標の値にする。戻り値の v は実際になった値 */
+function edSetMet(d, k, target, linked) {
+  const spec = edSpec(d, k); if (!spec || !edCanEdit(spec, linked) || !isFinite(target)) return null;
+  const tol = 0.5 * Math.pow(10, -edDec(k)) + 1e-9;
+  const get = () => edMetVal(d, k);
+  if (Math.abs(get() - target) <= tol) return { ok: true, v: get() };   // 表示どおりの値なら動かさない
+  const ok = edSolve(d, edVars(spec, linked), get, target, tol);
+  return { ok, v: get() };
+}
+/* 球種ごとの球速・回転数・回転効率。直球の球速は（連動させるとき）能力の球速を動かす */
+function edSetPitch(d, t, fld, target, linked) {
+  const x = ((d.tr && d.tr.ar) || []).find(y => y.t === t); if (!x || !isFinite(target)) return null;
+  const vars = [];
+  if (fld === 'velo') { if (linked && edMainFb(d) === t) vars.push(edLinkVar('a:vel')); vars.push({ t: 'x', pt: t, k: 'v', lo: -12, hi: 12 }); }
+  else if (fld === 'spin') vars.push({ t: 'x', pt: t, k: 's', lo: -6, hi: 6 });
+  else if (fld === 'eff') vars.push({ t: 'x', pt: t, k: 'e', lo: -6, hi: 6 });
+  else return null;
+  const get = () => { const r = edPitchRow(d, t); return r ? r[fld] : NaN; };
+  const tol = fld === 'velo' ? 0.05 : fld === 'spin' ? 5 : 0.5;
+  if (Math.abs(get() - target) <= tol) return { ok: true, v: get() };
+  const ok = edSolve(d, vars, get, target, tol);
+  return { ok, v: get() };
 }
 
 /* 新しい選手を作る。dest：'u2'（自球団の支配下）／'u3'（自球団の育成）／'t:球団番号'／'free'（自由契約） */
@@ -9950,14 +10098,15 @@ function pctBar(pct, good) {
   return `<span class="pb ${c}" title="リーグの中で上から${100 - pct}%あたり"><i style="width:${pct}%"></i><b style="left:${pct}%">${pct}</b></span>`;
 }
 /* メジャー版は速さにマイル、走る速さにフィート毎秒、長さにフィートを添える */
-function metSub(k, v) {
+function metSubTxt(k, v) {
   if (!LG.mlb || v == null || !isFinite(v)) return '';
   const M = MET[k] || {};
-  if (M.sp) return `<span class="mu">${(v / 1.609344).toFixed(k === 'mxv' ? 0 : 1)}mph</span>`;
-  if (k === 'spr') return `<span class="mu">${(v * 3.28084).toFixed(1)}ft/s</span>`;
-  if (k === 'ext' || k === 'rh') return `<span class="mu">${(v * 3.28084).toFixed(1)}ft</span>`;
+  if (M.sp) return `${(v / 1.609344).toFixed(k === 'mxv' ? 0 : 1)}mph`;
+  if (k === 'spr') return `${(v * 3.28084).toFixed(1)}ft/s`;
+  if (k === 'ext' || k === 'rh') return `${(v * 3.28084).toFixed(1)}ft`;
   return '';
 }
+function metSub(k, v) { const s = metSubTxt(k, v); return s ? `<span class="mu">${s}</span>` : ''; }
 function metRow(p, k, v, o) {
   o = o || {};
   const M = MET[k]; if (!M) return '';
@@ -12088,7 +12237,7 @@ MODALS.help = () => LG.mlb ? helpMLB() : ({
     <h4>選手のデータと個性</h4><ul class="small"><li>選手の詳細の「データ」タブで、スイングスピード・打球速度・バレル率・チェイス率・スプリントスピード、投手は球種ごとの球速・回転数・回転効率・変化量・空振り率など、いまのデータ分析で使われる数値が見られます。バーはリーグの中での位置です。</li>
     <li>選手には打撃・投球の「個性」があり、試合の結果に効きます。フライ打者は本塁打が多いがフライアウトも多い、ゴロを打たせる投手は本塁打を許しにくい、速球に強い打者は速球派の投手を得意にする、など。同じ総合力でも持ち味が違います。</li>
     <li>個性のおかげでチーム全体の得点が増えたり減ったりはしません。打線の組み合わせや相手投手との相性に生かしましょう。選手一覧の「データ」表示や、成績の「データ」ランキングで比べられます。</li>
-    <li>若い投手は年が明けるときに新しい球種を覚えることがあります。個性や球種は「選手の編集」でも変えられます。</li></ul>
+    <li>若い投手は年が明けるときに新しい球種を覚えることがあります。個性や球種、データ（スイングスピード・回転数など）は「選手の編集」でも変えられます。データを変えると、つながっている能力（パワー・走力・球速など）や個性も一緒に変わります。</li></ul>
     <h4>チーム運営</h4><ul class="small"><li>「チーム運営」で、遠征の移動手段・宿泊・日程、メディカル体制、体づくり、食事・栄養、メンタル、生活と家族の支援、2軍の環境、分析部門にかけるお金を段階で決められます。標準なら今までどおり。手厚くすると成長・調子・やる気・故障に効き、削ると費用が浮くかわりに選手に響きます。</li>
     <li>遠征費は日程どおりの移動距離と宿泊数で決まります（そのため標準の手配でも、本拠地の場所によって以前より少し増えたり減ったりします）。遠い街への遠征が多い球団ほど費用も疲れもかさみ、手配の差が大きく出ます。</li>
     <li>施設ごとに設備を置けます（80種類以上）。「球場・設備」で施設の「設備」を押すと選べます。トレーニング施設のウエイト場や室内トラック、室内練習場の打撃ケージ（面数を増やせる）、ブルペンのマウンドや回転数の計測器、メディカルセンターのMRIや理学療法ベッド（台数を増やせる）、クラブハウスの選手食堂、寮の個室化、キャンプ地の屋内ドーム、球場のリボンビジョン・クラフトビールバー・ボックス席・場内Wi-Fi・排水システムなど。施設のレベルが上がるほど置ける設備が増え、耐用年数を過ぎると効き目が落ちます。練習の機器は2軍にも置けます。</li>
@@ -12125,7 +12274,7 @@ function helpMLB() {
     <h4>選手のデータと個性</h4><ul class="small"><li>選手の詳細の「データ」タブで、スイングスピード・打球速度・バレル率・チェイス率・スプリントスピード、投手は球種ごとの球速・回転数・回転効率・変化量・空振り率など、いまのデータ分析で使われる数値が見られます。バーはリーグの中での位置です。</li>
     <li>選手には打撃・投球の「個性」があり、試合の結果に効きます。フライ打者は本塁打が多いがフライアウトも多い、ゴロを打たせる投手は本塁打を許しにくい、速球に強い打者は速球派の投手を得意にする、など。同じ総合力でも持ち味が違います。</li>
     <li>個性のおかげでチーム全体の得点が増えたり減ったりはしません。打線の組み合わせや相手投手との相性に生かしましょう。選手一覧の「データ」表示や、成績の「データ」ランキングで比べられます。</li>
-    <li>若い投手は年が明けるときに新しい球種を覚えることがあります。個性や球種は「選手の編集」でも変えられます。</li></ul>
+    <li>若い投手は年が明けるときに新しい球種を覚えることがあります。個性や球種、データ（スイングスピード・回転数など）は「選手の編集」でも変えられます。データを変えると、つながっている能力（パワー・走力・球速など）や個性も一緒に変わります。</li></ul>
     <h4>チーム運営</h4><ul class="small"><li>「チーム運営」で、チャーター機の種類・ホテル・移動の日程、メディカル体制、体づくり、食事・栄養、メンタル、生活と家族の支援、マイナーの環境、分析部門にかけるお金を段階で決められます。標準なら今までどおり。手厚くすると成長・調子・やる気・故障に効き、削ると費用が浮くかわりに選手に響きます。</li>
     <li>遠征費は日程どおりの移動距離と宿泊数で決まります（そのため標準の手配でも、本拠地の場所によって以前より少し増えたり減ったりします）。西海岸のように移動が長く時差のある遠征が多い球団ほど疲れがかさみ、手配の差が大きく出ます。チーム専用機も買えます。</li>
     <li>施設ごとに設備を置けます（80種類以上）。「球場・設備」で施設の「設備」を押すと選べます。トレーニング施設のウエイト場や室内トラック、室内練習場の打撃ケージ（面数を増やせる）、ブルペンのマウンドや回転数の計測器、メディカルセンターのMRIや理学療法ベッド（台数を増やせる）、クラブハウスの選手食堂、キャンプ地の屋内ドーム、球場のリボンビジョン・クラフトビールバー・ボックス席・場内Wi-Fi・排水システムなど。施設のレベルが上がるほど置ける設備が増え、耐用年数を過ぎると効き目が落ちます。練習の機器はマイナーにも置けます。</li>
@@ -12257,6 +12406,7 @@ MODALS.pedit = ({ id }) => {
     body: `<div class="ed"><div class="ed-col">
       <section class="ed-sec"><h4>基本</h4>${basic}</section>
       <section class="ed-sec"><h4>能力 <span class="small muted">総合 <b id="peOvr">${draftOvr(d)}</b>　伸びしろ <b id="pePot">${draftPot(d)}</b></span></h4>${attrs}</section>
+      <section class="ed-sec"><h4>データ <span class="small muted">計測値</span></h4>${edDataSec(d)}</section>
       <section class="ed-sec"><h4>サブポジション</h4>${subs}</section>
     </div><div class="ed-col">
       <section class="ed-sec"><h4>特殊能力</h4><div class="small muted" style="margin-bottom:6px">段階つき（A〜G。Dがふつう）</div>${lvSel}${chk('b', 'プラス')}${chk('r', 'マイナス')}${chk('au', '金（特別）')}</section>
@@ -12270,7 +12420,95 @@ function peLive() {
   const d = UI.f.pe; if (!d) return;
   const o = $('#peOvr'), t = $('#pePot'); if (o) o.textContent = draftOvr(d); if (t) t.textContent = draftPot(d);
   for (const k of editKeys(d)) { const el = document.querySelector(`[data-gr="${k}"]`); if (el) el.innerHTML = gr(d.a[k]); }
+  peDataRefresh();
 }
+/* データを変えたあと：動いた能力・上限・個性のつまみを画面に写す */
+function peSync() {
+  const d = UI.f.pe; if (!d) return;
+  for (const k of editKeys(d)) {
+    const a = document.querySelector(`[data-i="peAttr"][data-w="a"][data-k="${k}"]`); if (a) a.value = Math.round(d.a[k]);
+    const c = document.querySelector(`[data-i="peAttr"][data-w="cap"][data-k="${k}"]`); if (c) c.value = Math.round(Math.max(d.cap[k], d.a[k]));
+  }
+  document.querySelectorAll('[data-i="peTr"]').forEach(el => { const v = +d.tr[el.dataset.k] || 0; el.value = v.toFixed(1); const s = $('#peTrV_' + el.dataset.k); if (s) s.textContent = trAxisVal(v); });
+  peLive();
+}
+
+/* ---------- データ（計測値）の編集 ----------
+   数値を変えると、つながっている能力（緑）・個性（黄）が動く。届かない分と、連動を外したときは個人差（点線）で合わせる */
+const ED_STY_N = { sw: ['コンパクト', 'フルスイング'], la: ['ゴロ', 'フライ'], ag: ['じっくり', '積極的'], fr: ['フレーミング下手', 'フレーミング上手'], zn: ['コーナー', 'ゾーン'] };
+function edLinked() { return UI.f.peLink !== false; }
+function edFmtV(k, v) { return v == null || !isFinite(v) ? '' : (+v).toFixed(edDec(k)); }
+function edChip(s, linked) {
+  const ln = () => { const [t, k] = s.link.split(':'); return t === 'a' ? [ATTR_JP[k], `能力「${ATTR_JP[k]}」と連動`, 'ab'] : [ED_STY_N[k][1], `個性「${ED_STY_N[k][0]}⇔${ED_STY_N[k][1]}」と連動`, 'st']; };
+  if (linked && s.link) { const [n, t, c] = ln(); return `<span class="lk ${c}" title="${esc(t)}">${esc(n)}</span>`; }
+  if (s.ind) return '<span class="lk ind" title="計測の個人差（試合の結果には影響しません）">個人差</span>';
+  const [n] = ln(); return `<span class="lk off" title="連動させると変えられます">${esc(n)}</span>`;
+}
+function edRow(s, v, linked) {
+  const mk = edMk(s.k), M = MET[mk]; const can = edCanEdit(s, linked); const f = edDec(s.k);
+  return `<div class="edm-r${can ? '' : ' dis'}" title="${esc(M.h || '')}"><span class="edm-n">${esc(M.n)}${s.est ? '<small>見込み</small>' : ''}</span>`
+    + `<input class="inp num" type="number" step="${Math.pow(10, -f)}" value="${edFmtV(s.k, v)}" data-c="peMet" data-k="${s.k}" aria-label="${esc(M.n)}"${can ? '' : ' disabled'}>`
+    + `<span class="edm-m"><span class="edm-u">${esc(M.u)}<span class="mu" data-mph="${s.k}">${metSubTxt(mk, v)}</span></span>${edChip(s, linked)}</span></div>`;
+}
+function edSgn(v) { return (v >= 0 ? '+' : '') + v.toFixed(0); }
+function edPitchTable(d, pr, linked) {
+  const rows = pitchRows(pr); if (!rows.length) return '';
+  const main = edMainFb(d);
+  const inp = (r, k, v, st) => `<input class="inp num" type="number" step="${st}" value="${v}" data-c="pePm" data-t="${r.t}" data-k="${k}" aria-label="${esc(r.n)}の${k === 'velo' ? '球速' : k === 'spin' ? '回転数' : '回転効率'}">`;
+  const body = rows.map(r => `<tr><td class="nowrap"><span class="pdot" style="background:${r.c}"></span>${esc(r.n)}${linked && r.t === main ? ' <span class="lk ab" title="能力「球速」と連動">球速</span>' : ''}</td>`
+    + `<td class="num">${inp(r, 'velo', r.velo.toFixed(1), 0.1)}${LG.mlb ? `<span class="mu" data-pmv="${r.t}:mph">${(r.velo / 1.609344).toFixed(1)}</span>` : ''}</td>`
+    + `<td class="num">${inp(r, 'spin', Math.round(r.spin / 10) * 10, 10)}</td><td class="num">${inp(r, 'eff', Math.round(r.eff), 1)}</td>`
+    + `<td class="num" data-pmv="${r.t}:ivb">${edSgn(r.ivb)}</td><td class="num" data-pmv="${r.t}:hb">${edSgn(r.hb)}</td></tr>`).join('');
+  return `<h5 class="edm-g">球種</h5><div class="tw"><table class="t compact pm-ed"><thead><tr><th>球種</th><th class="num">球速<small>km/h</small></th><th class="num">回転数<small>rpm</small></th><th class="num">回転効率<small>%</small></th><th class="num" title="ホップ成分（重力だけの軌道との差）">縦変化<small>cm</small></th><th class="num" title="腕の側が＋">横変化<small>cm</small></th></tr></thead><tbody>${body}</tbody></table></div>
+  <p class="small faint" style="margin:6px 0 0">${linked && main ? `${esc(pitchName(main))}の球速は能力の「球速」と連動します。` : ''}能力の球速を変えると、すべての球種の球速が変わります。回転数・回転効率は球種ごとの個人差で、縦・横の変化量に表れます。球種の種類・割合・出来は「個性」で変えられます。</p>`;
+}
+function edDataSec(d) {
+  const linked = edLinked(); const pr = edProbe(d); const P = d.pos === 'P';
+  const t0 = P ? pitTrack(pr) : batTrack(pr);
+  const val = k => k === 'evx' ? evMu(pr) : t0[k];
+  let h = `<label class="chk edm-link"><input type="checkbox" data-c="peLink" ${linked ? 'checked' : ''}>能力と連動させる</label>
+    <p class="small faint" style="margin:4px 0 8px">${linked
+      ? 'データを変えると、つながっている<span class="lk ab">能力</span>や<span class="lk st">個性</span>も一緒に変わり、試合の結果に表れます。能力や個性を変えれば、データも変わります。'
+      : '能力・個性はそのままで、計測の<span class="lk ind">個人差</span>だけを動かして数値を合わせます（試合の結果は変わりません）。能力や個性とだけつながっている項目は、連動させると変えられます。'}</p>`;
+  for (const [g, list] of edSpecs(d)) if (list.length) h += `<h5 class="edm-g">${g}</h5><div class="edm">${list.map(s => edRow(s, val(s.k), linked)).join('')}</div>`;
+  if (P) h += edPitchTable(d, pr, linked);
+  return h;
+}
+/* 下書きからデータを計算し直して、入力欄と変化量の表示を書き換える */
+function peDataRefresh() {
+  const d = UI.f.pe; if (!d || !document.querySelector('[data-c="peMet"]')) return;
+  const pr = edProbe(d); const P = d.pos === 'P';
+  const t0 = P ? pitTrack(pr) : batTrack(pr);
+  document.querySelectorAll('[data-c="peMet"]').forEach(el => {
+    const k = el.dataset.k; const v = k === 'evx' ? evMu(pr) : t0[k];
+    el.value = edFmtV(k, v);
+    const m = document.querySelector(`[data-mph="${k}"]`); if (m) m.textContent = metSubTxt(edMk(k), v);
+  });
+  if (!P) return;
+  for (const r of t0.rows || []) {
+    const q = (k, v) => { const el = document.querySelector(`[data-c="pePm"][data-t="${r.t}"][data-k="${k}"]`); if (el) el.value = v; };
+    q('velo', r.velo.toFixed(1)); q('spin', Math.round(r.spin / 10) * 10); q('eff', Math.round(r.eff));
+    const c = (k, s) => { const el = document.querySelector(`[data-pmv="${r.t}:${k}"]`); if (el) el.textContent = s; };
+    c('ivb', edSgn(r.ivb)); c('hb', edSgn(r.hb)); c('mph', (r.velo / 1.609344).toFixed(1));
+  }
+}
+ACT.peLink = el => { UI.f.peLink = el.checked; renderModalRoot(); };
+ACT.peMet = el => {
+  const d = UI.f.pe; if (!d) return;
+  const k = el.dataset.k; const v = parseFloat(el.value);
+  if (!isFinite(v)) { peDataRefresh(); return; }
+  const r = edSetMet(d, k, v, edLinked());
+  if (r && !r.ok) toast(`${MET[edMk(k)].n}は ${metFmt(edMk(k), r.v)} までにしました`);
+  peSync();
+};
+ACT.pePm = el => {
+  const d = UI.f.pe; if (!d) return;
+  const t = el.dataset.t, k = el.dataset.k; const v = parseFloat(el.value);
+  if (!isFinite(v)) { peDataRefresh(); return; }
+  const r = edSetPitch(d, t, k, v, edLinked());
+  if (r && !r.ok) toast(`${pitchName(t)}の${k === 'velo' ? '球速' : k === 'spin' ? '回転数' : '回転効率'}は ${k === 'velo' ? r.v.toFixed(1) + ' km/h' : k === 'spin' ? Math.round(r.v / 10) * 10 + ' rpm' : Math.round(r.v) + '%'} までにしました`);
+  peSync();
+};
 /* 個性の編集：スタイルの軸（−2.5〜+2.5）と、投手は球種（割合と出来） */
 const TR_AXES_B = [['la', 'ゴロ', 'フライ'], ['pl', '広角', '引っ張り'], ['ag', 'じっくり', '積極的'], ['fb', '変化球', '速球'], ['sw', 'コンパクト', 'フルスイング']];
 const TR_AXES_P = [['gb', 'フライ', 'ゴロ'], ['ri', '沈む直球', 'ホップする直球'], ['zn', 'コーナー', 'ゾーン']];
@@ -12286,13 +12524,13 @@ function traitEditor(d) {
     h += `<div class="ax"><span class="axl">腕の角度</span><input type="range" min="-20" max="70" step="1" value="${aa}" data-i="peTrAa" aria-label="腕の角度"><span class="axr small" id="peTrAa">${formOf(aa)} ${aa}°</span></div></div>`;
     const ar = t.ar || (t.ar = []);
     const qNear = q => Q_OPTS.reduce((b, o) => Math.abs(o[0] - q) < Math.abs(b[0] - q) ? o : b, Q_OPTS[1])[0];
-    h += `<div class="small muted" style="margin-top:10px">球種（チェックで投げる・割合は合計100%になるよう自動で調整）</div><div class="ars-ed">${PITCH_ORDER.map(k => { const x = ar.find(y => y.t === k); return `<label><input type="checkbox" data-c="peArOn" data-k="${k}" ${x ? 'checked' : ''}><span><span class="pdot" style="background:${PITCH[k].c}"></span>${esc(pitchName(k))}</span>${x ? `<input class="inp num" type="number" min="1" max="100" value="${x.u}" data-c="peArU" data-k="${k}" aria-label="${esc(pitchName(k))}の割合"><select class="inp" data-c="peArQ" data-k="${k}" aria-label="${esc(pitchName(k))}の出来">${Q_OPTS.map(([v, l]) => opt(v, l, qNear(x.q))).join('')}</select>` : '<span></span><span></span>'}</label>`; }).join('')}</div>`;
+    h += `<div class="small muted" style="margin-top:10px">球種（チェックで投げる・割合は合計100%になるよう自動で調整）</div><div class="ars-ed">${PITCH_ORDER.map(k => { const x = ar.find(y => y.t === k); return `<label><input type="checkbox" data-c="peArOn" data-k="${k}" ${x ? 'checked' : ''}><span${x ? '' : ' class="w"'} title="${esc(pitchName(k))}"><span class="pdot" style="background:${PITCH[k].c}"></span>${esc(pitchName(k))}</span>${x ? `<input class="inp num" type="number" min="1" max="100" value="${x.u}" data-c="peArU" data-k="${k}" aria-label="${esc(pitchName(k))}の割合"><select class="inp" data-c="peArQ" data-k="${k}" aria-label="${esc(pitchName(k))}の出来">${Q_OPTS.map(([v, l]) => opt(v, l, qNear(x.q))).join('')}</select>` : ''}</label>`; }).join('')}</div>`;
   } else h += '</div>';
   h += `<p class="small faint" style="margin:8px 0 0">${P ? 'ゴロ型は本塁打を許しにくく三振は少なめ、ホップする直球は三振が多くフライが増え、ゾーン型は四球が少ない代わりに打たれやすくなります。' : 'フライ・引っ張り・フルスイングは本塁打が増える代わりに三振や凡打も増え、積極的なほど四球が減ります。速球型は速い投手に、変化球型は変化球の多い投手に強くなります。'}</p>`;
   return h;
 }
-ACT.peTr = el => { const d = UI.f.pe; const v = +el.value; d.tr[el.dataset.k] = v; const s = $('#peTrV_' + el.dataset.k); if (s) s.textContent = trAxisVal(v); };
-ACT.peTrAa = el => { const d = UI.f.pe; d.tr.aa = +el.value; const s = $('#peTrAa'); if (s) s.textContent = formOf(+el.value) + ' ' + el.value + '°'; };
+ACT.peTr = el => { const d = UI.f.pe; const v = +el.value; d.tr[el.dataset.k] = v; const s = $('#peTrV_' + el.dataset.k); if (s) s.textContent = trAxisVal(v); peDataRefresh(); };
+ACT.peTrAa = el => { const d = UI.f.pe; d.tr.aa = +el.value; const s = $('#peTrAa'); if (s) s.textContent = formOf(+el.value) + ' ' + el.value + '°'; peDataRefresh(); };
 ACT.peArOn = el => {
   const d = UI.f.pe; const ar = d.tr.ar || (d.tr.ar = []); const k = el.dataset.k;
   if (el.checked) { if (!ar.some(x => x.t === k)) ar.push({ t: k, u: 10, q: 0, s: 0, e: 0, v: 0 }); }
@@ -12300,7 +12538,7 @@ ACT.peArOn = el => {
   renderModalRoot();
 };
 ACT.peArU = el => { const x = (UI.f.pe.tr.ar || []).find(y => y.t === el.dataset.k); if (x) x.u = clamp(+el.value || 1, 1, 100); };
-ACT.peArQ = el => { const x = (UI.f.pe.tr.ar || []).find(y => y.t === el.dataset.k); if (x) x.q = +el.value; };
+ACT.peArQ = el => { const x = (UI.f.pe.tr.ar || []).find(y => y.t === el.dataset.k); if (x) x.q = +el.value; peDataRefresh(); };
 ACT.peTxt = el => { UI.f.pe[el.dataset.k] = el.value; };
 ACT.peNum = el => { UI.f.pe[el.dataset.k] = el.dataset.k === 'sal' ? moneyFrom(+el.value) : +el.value; };
 ACT.peAttr = el => { const d = UI.f.pe; const [lo, hi] = attrRange(el.dataset.k); d[el.dataset.w][el.dataset.k] = clamp(+el.value || lo, lo, el.dataset.w === 'cap' && el.dataset.k === 'vel' ? velCapMax() : hi); peLive(); };
