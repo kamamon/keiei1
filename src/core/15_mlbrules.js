@@ -244,10 +244,10 @@ function mlbSlot(n) {
 function natPick() { return wpick(['US', 'LAT', 'JP', 'KR', 'TW'], x => ({ US: 70, LAT: 26, JP: 2.5, KR: 1, TW: 0.5 })[x]); }
 function nameFor(nat) { return nat === 'JP' ? genJpReal() : nat === 'KR' || nat === 'TW' ? genAsName(nat) : genUsName(nat); }
 function setNat(p, nat) { NAMESET.delete(p.name); p.nat = nat; p.name = nameFor(nat); if (nat === 'LAT') p.home = 5; }
-function genRosterMLB(T) {
+function genRosterMLB(T, opt) {
   const shift = T.shift * 0.5 + rf(-1.5, 1.5);
   const add = (pos, pt, o) => {
-    const age = o.age || sampleAge(); const gt = wpick([0, 1, 2], x => [25, 50, 25][x]);
+    const age = o.age || sampleAge(opt && opt.ageB); const gt = wpick([0, 1, 2], x => [25, 50, 25][x]);
     const P = clamp(rn(o.mu || 58 + shift, o.sd || 10), 30, 93);
     const cur = clamp(curFromPeak(P, age, gt), 18, 92);
     const pot = age < GT[gt].g ? P : cur;

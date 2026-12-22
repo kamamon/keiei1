@@ -59,6 +59,11 @@ function refTix(T) {
   if (LG.mlb) { const d = (y, st) => Math.round(y * USD_RATE / st) * st / USD_RATE; return { out: d(TIX.out.ref * rm, 1), inn: d(TIX.inn.ref * rm, 1), pre: d(TIX.pre.ref * rm, 5) }; }
   return { out: Math.round(TIX.out.ref * rm / 100) * 100, inn: Math.round(TIX.inn.ref * rm / 100) * 100, pre: Math.round(TIX.pre.ref * rm / 500) * 500 };
 }
+/* チケットの値段をまとめて k 倍にする（相場と同じ刻みに丸める） */
+function scaleTix(t, k) {
+  if (LG.mlb) { const d = (y, st) => Math.max(st, Math.round(y * k * USD_RATE / st)) * st / USD_RATE; return { out: d(t.out, 1), inn: d(t.inn, 1), pre: d(t.pre, 5) }; }
+  return { out: Math.max(100, Math.round(t.out * k / 100) * 100), inn: Math.max(100, Math.round(t.inn * k / 100) * 100), pre: Math.max(500, Math.round(t.pre * k / 500) * 500) };
+}
 function tierCaps(cap) {
   const pre = 0.04 + G.stad.fac.vip.lv * 0.02;
   return { out: cap * 0.30, inn: cap * (0.70 - pre), pre: cap * pre };
