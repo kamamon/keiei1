@@ -231,7 +231,7 @@ function render() {
 function renderNow() {
   const app = document.getElementById('app');
   applyTheme();
-  if (!G || UI.screen === 'title') { document.title = docTitle(); app.innerHTML = mlbText(SCREENS.title()); renderModalRoot(); if (UI.resetScroll) { window.scrollTo(0, 0); UI.resetScroll = false; } return; }
+  if (!G || UI.screen === 'title') { const y0 = window.scrollY; document.title = docTitle(); app.innerHTML = mlbText(SCREENS.title()); renderModalRoot(); if (UI.resetScroll) { window.scrollTo(0, 0); UI.resetScroll = false; } else if (window.scrollY !== y0) window.scrollTo(0, y0); return; }
   const un = unreadNotes(); document.title = (un ? `(${un}) ` : '') + docTitle();
   const y = window.scrollY;
   app.innerHTML = mlbText(renderHeader() + `<div class="wrap">${renderNav()}${UI.navOpen ? '<div class="navback" data-a="menu"></div>' : ''}<main class="main" id="main">${renderScreen()}</main></div>`);

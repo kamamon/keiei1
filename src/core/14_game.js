@@ -128,22 +128,63 @@ function csEqValue(c) {
   return v;
 }
 /* カスタムスタートの設定から難易度（★1〜5）を見積もる */
-function customStars(c) {
-  const f2 = csFacValue({ fac: 2 }), f5 = csFacValue({ fac: 5 });
-  let sc = (c.market - 3) * 0.6 + CUSTOM_STR[c.str].off / 2.5 * 0.6 + (c.pop - 55) / 20 * 0.5 + (c.cash - 250000) / 250000 * 0.4 - CUSTOM_AI[c.ai].off / 2 * 0.4 + (c.owned ? 0.3 : 0);
-  sc += (csFacValue(c) - f2) / (f5 - f2) * 0.45 + csEqValue(c) / (LG.mlb ? 120000 : 160000) * 0.3;
-  sc -= (c.loan || 0) / 250000 * 0.4;
-  sc += ({ few: -0.3, many: 0.3 })[c.fans] || 0;
-  sc += ({ none: -0.3, full: 0.15 })[c.spn] || 0;
-  sc += ({ young: 0.15, vet: -0.25 })[c.agep] || 0;
-  sc += (CUSTOM_PROS[c.pros] || CUSTOM_PROS.normal).off / 6 * 0.2;
-  sc += ({ low: 0.25, high: -0.3 })[c.pay] || 0;
-  sc += (CUSTOM_STAFF[c.staff] || CUSTOM_STAFF.normal).off / 10 * 0.25;
-  sc += ((c.scouts || 4) - 4) * 0.04;
-  sc += ((c.trust != null ? c.trust : 55) - 55) / 35 * 0.3;
-  sc += ({ new: 0.1, old: -0.2 })[c.cond] || 0;
-  sc -= Math.max(0, (c.sage != null ? c.sage : 15) - 15) / 30 * 0.15;
-  return clamp(Math.round(3 - sc), 1, 5);
+/* 難易度の目安の内訳：v がプラスならやさしく、マイナスならむずかしくする */
+function customStarTerms(c) {
+  const f2 = csFacValue({ fac: 2 }), f5 = csFacValue({ fac: 5 }); const L = [];
+  const t = (n, v) => L.push({ n, v });
+  t('市場規模', (c.market - 3) * 0.6); t('自分の球団の戦力', CUSTOM_STR[c.str].off / 2.5 * 0.6); t('人気', (c.pop - 55) / 20 * 0.5);
+  t('資金', (c.cash - 250000) / 250000 * 0.4); t('ほかの球団の戦力', -CUSTOM_AI[c.ai].off / 2 * 0.4); t('球場を自前で保有', c.owned ? 0.3 : 0);
+  t('施設のレベル', (csFacValue(c) - f2) / (f5 - f2) * 0.45); t('設備', csEqValue(c) / (LG.mlb ? 120000 : 160000) * 0.3);
+  t('借金', -(c.loan || 0) / 250000 * 0.4);
+  t('ファンの数', ({ few: -0.3, many: 0.3 })[c.fans] || 0); t('スポンサー', ({ none: -0.3, full: 0.15 })[c.spn] || 0);
+  t('年齢構成', ({ young: 0.15, vet: -0.25 })[c.agep] || 0); t('若手の伸びしろ', (CUSTOM_PROS[c.pros] || CUSTOM_PROS.normal).off / 6 * 0.2);
+  t('年俸の総額', ({ low: 0.25, high: -0.3 })[c.pay] || 0); t('スタッフの能力', (CUSTOM_STAFF[c.staff] || CUSTOM_STAFF.normal).off / 10 * 0.25);
+  t('スカウトの人数', ((c.scouts || 4) - 4) * 0.04); t('オーナーの信頼', ((c.trust != null ? c.trust : 55) - 55) / 35 * 0.3);
+  t('施設の状態', ({ new: 0.1, old: -0.2 })[c.cond] || 0); t('球場の築年数', -Math.max(0, (c.sage != null ? c.sage : 15) - 15) / 30 * 0.15);
+  t('オーナーのきびしさ', ({ easy: 0.25, hard: -0.35, none: 0.5 })[c.owner] || 0);
+  t('街', ({ empty: -0.1, dev: 0.1 })[c.town] || 0); t('最初の土地', ({ few: -0.05, many: 0.08 })[c.land] || 0);
+  t('看板選手', (+c.star || 0) * 0.1); t('目玉の有望株', (+c.prosN || 0) * 0.05);
+  t('放映権料', ({ low: -0.25, high: 0.2 })[c.tv] || 0); t('親会社の支援', ({ none: -0.35, low: -0.15, high: 0.2 })[c.sub] || 0);
+  t('球場の使用料', c.owned ? 0 : ({ low: 0.1, high: -0.15 })[c.rent] || 0); t('ケガの起こりやすさ', ({ none: 0.25, low: 0.1, high: -0.2 })[c.inj] || 0);
+  return L;
+}
+function customStars(c) { return clamp(Math.round(3 - customStarTerms(c).reduce((a, x) => a + x.v, 0)), 1, 5); }
+/* カスタムスタート：チームの持ち味と看板選手（1軍の力をそろえる前に決め、ほかの選手が少しずつ弱くなる） */
+function customBump(p, k, d) {
+  const V = velOff();
+  if (k === 'vel') { p.a.vel = clamp(p.a.vel + d, 120 + V, 164 + V); p.cap.vel = Math.max(p.a.vel, clamp(p.cap.vel + d, 120 + V, 165 + V)); }
+  else if (p.a[k] != null) { p.a[k] = clamp(p.a[k] + d, 5, 99); p.cap[k] = Math.max(p.a[k], clamp(p.cap[k] + d, 5, 99)); }
+}
+function customFlavor(T, C, target) {
+  const R = roster(T.id).filter(p => p.lv !== 3);
+  const ts = CUSTOM_TSTYLE[C.tstyle];
+  if (ts && (ts.B || ts.P)) for (const p of R) { const o = isP(p) ? ts.P : ts.B; if (o) for (const k in o) customBump(p, k, o[k]); }
+  const ns = clamp(Math.round(+C.star || 0), 0, 2); const out = [];
+  if (!ns) return out;
+  // 1軍の力をそろえたあとに、リーグの一流（日本版85・メジャー版88ほど）になるように
+  autoRoster(T.id);
+  const shift = target - avg(rosterLv(T.id, 1), ovr), S = LG.mlb ? 88 : 85;
+  const best = f => R.filter(f).sort((a, b) => ovr(b) - ovr(a))[0];
+  const cand = [best(p => !isP(p) && !p.frn && p.age >= 23 && p.age <= 31) || best(p => !isP(p))];
+  if (ns > 1) cand.push(best(p => isP(p) && p.pt === 'SP' && !p.frn && p.age >= 23 && p.age <= 31) || best(p => isP(p)));
+  for (const p of cand) {
+    if (!p) continue;
+    const d = S - shift - ovr(p);
+    if (d > 0) for (const k in p.a) customBump(p, k, k === 'vel' ? d * 0.35 : d);
+    out.push(p);
+  }
+  return out;
+}
+/* カスタムスタート：目玉の有望株（若い2軍・育成の選手の伸びしろを大きくする） */
+function customProspects(T, n) {
+  const pot = p => avg(Object.keys(p.cap).filter(k => k !== 'vel'), k => p.cap[k]);
+  const L = roster(T.id).filter(p => p.lv !== 1 && p.age <= 21 && !p.frn).sort((a, b) => pot(b) - pot(a) || a.age - b.age).slice(0, n);
+  const V = velOff();
+  for (const p of L) for (const k in p.cap) {
+    if (k === 'vel') p.cap.vel = Math.max(p.a.vel, clamp(p.cap.vel + 5, 120 + V, 165 + V));
+    else p.cap[k] = Math.max(p.a[k], clamp(p.cap[k] + 14, 5, 95));
+  }
+  return L;
 }
 function applyCustomDef(d, C) {
   const baseCap = d.cap, baseDome = d.dome;
@@ -152,7 +193,7 @@ function applyCustomDef(d, C) {
   d.stadium = (C.stadium || d.stadium).slice(0, 20); d.cap = clamp(+C.cap || d.cap, 10000, 60000); d.dome = !!C.dome;
   d.market = clamp(+C.market || d.market, 1, 5); d.pop = clamp(+C.pop || d.pop, 5, 95);
   d.cash = Math.max(0, +C.cash || 0); d.fac = clamp(+C.fac, 0, 5); d.owned = !!C.owned;
-  d.rent = Math.round(d.rent * (d.cap / baseCap) * (d.dome ? 1.4 : 1) / (baseDome ? 1.4 : 1));
+  d.rent = Math.round(d.rent * (d.cap / baseCap) * (d.dome ? 1.4 : 1) / (baseDome ? 1.4 : 1) * (CUSTOM_RENT[C.rent] || CUSTOM_RENT.normal).k);
   if (C.hrF != null && isFinite(+C.hrF)) d.hrF = clamp(Math.round(+C.hrF * 100) / 100, 0.8, 1.2);
   else if (d.dome && !baseDome) d.hrF = 1.04;
   d.shift = CUSTOM_STR[C.str].off / 0.4;
@@ -225,6 +266,8 @@ function newGame(o) {
   G.budget = defaultBudget(T);
   if (C && C.bud && C.bud !== 'normal') { const k = (CUSTOM_BUD[C.bud] || CUSTOM_BUD.normal).k; for (const b in G.budget) G.budget[b] = Math.round(G.budget[b] * k / 1000) * 1000; }
   initUserStaff(T, C ? { q: (CUSTOM_STAFF[C.staff] || CUSTOM_STAFF.normal).off, n: C.scouts } : null);
+  if (C && MGR_STYLES.includes(C.mstyle) && uStaff('mgr')) uStaff('mgr').style = C.mstyle;
+  if (C) G.rule = { tv: (CUSTOM_TV[C.tv] || CUSTOM_TV.normal).k, sub: (CUSTOM_SUB[C.sub] || CUSTOM_SUB.normal).k, inj: (CUSTOM_INJ[C.inj] || CUSTOM_INJ.normal).k };
   G.fc = { members: 0, fee: { kids: 1500, reg: 4500, pre: 15000 }, ben: 3, camp: 0, joinY: 0, lastRet: 0.8 };
   G.fc.members = Math.round(fcTarget() * 0.92);
   book('rev', 'fanclub', G.fc.members * fcAvgFee() / 10000);
@@ -239,9 +282,11 @@ function newGame(o) {
   G.owner = { trust: C && C.trust != null ? clamp(Math.round(+C.trust), 10, 95) : 55, startPop: T.pop, review: null, msgs: [] };
   G.plan = { goals: [], start: G.year, end: G.year + 2, set: false };
   G.camp = null; G.fallCamp = { on: true, theme: 'balance' }; G.winter = [];
+  let cStars = [];
   for (const t of G.teams) {
     let target = 63 + t.shift * 0.4 + rf(-0.5, 0.5);
     if (C) target = t.id === T.id ? 63 + CUSTOM_STR[C.str].off + rf(-0.3, 0.3) : target + CUSTOM_AI[C.ai].off;
+    if (C && t.id === T.id) cStars = customFlavor(t, C, target);
     normalizeTeam(t, target);
     t.payBudget = aiPayBudget(t); autoRoster(t.id);
     const pay = teamPayroll(t.id); const lim = t.payBudget * 0.76;
@@ -260,6 +305,11 @@ function newGame(o) {
       }
       if (pk !== 1 && p.sal > fl && p.lv !== 3) p.sal = roundSal(Math.max(fl, p.sal * pk));
     }
+    // 看板選手と目玉の有望株（始めたときのニュースで知らせる）
+    const pr = customProspects(T, clamp(Math.round(+C.prosN || 0), 0, 3));
+    const who = p => `${p.name}（${isP(p) ? (p.pt === 'SP' ? '先発投手' : '投手') : POS_JP[p.pos] || p.pos}・${p.age}歳）`;
+    if (cStars.length) addNews('event', `看板選手：${cStars.map(who).join('、')}。球団の顔として人気を集めています`, { tid: T.id, important: true, note: false });
+    if (pr.length) addNews('dev', `目玉の有望株：${pr.map(who).join('、')}。大きな伸びしろを秘めています`, { tid: T.id, important: true, note: false });
   }
   // 能力をそろえたあとで特殊能力を決め直す（持ち味に合った能力がつくように）
   for (const t of G.teams) for (const p of roster(t.id)) { genSkills(p, 0); genTraits(p); }
@@ -463,7 +513,7 @@ function phaseStart(t) {
 /* ---------- 年度末（12月第4週） ---------- */
 /* 営業収支：設備投資・土地取得・親会社の支援・税を除いた本業の収支 */
 function opNet() { const F = G.fin; return yearTotal('rev') - (F.y.rev.subsidy || 0) - (yearTotal('exp') - (F.y.exp.capex || 0) - (F.y.exp.land || 0) - (F.y.exp.tax || 0)); }
-function subsidyCap() { const T = uT(); return Math.round(allowedDeficit() + (20000 + T.market * 10000) * (0.3 + G.owner.trust / 100) * POLICIES[G.user.policy].budget); }
+function subsidyCap() { const T = uT(); return Math.round((allowedDeficit() + (20000 + T.market * 10000) * (0.3 + G.owner.trust / 100) * POLICIES[G.user.policy].budget) * ruleK('sub')); }
 function yearEnd() {
   winterLeague();
   skillYearly();
