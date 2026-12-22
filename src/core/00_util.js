@@ -12,6 +12,8 @@ function usdMan(units) { return units * USD_RATE; }
 function unitsFromUsdMan(man) { return man / USD_RATE; }
 
 function setSeed(s) { RNG = (s >>> 0) || 1; }
+/* カスタムスタートで決めたルールの倍率（ふつうの始め方では 1） */
+function ruleK(k) { return typeof G !== 'undefined' && G && G.rule && G.rule[k] != null ? G.rule[k] : 1; }
 function rnd() {
   RNG = (RNG + 0x6D2B79F5) | 0;
   let t = RNG;

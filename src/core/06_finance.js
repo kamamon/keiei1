@@ -168,7 +168,7 @@ function adEffect(key) {
   for (const k in G.ads.lv) { const lv = G.ads.lv[k]; if (lv > 0 && ADS[k][key]) e += ADS[k][key] * Math.pow(lv, 0.75) * prm; }
   return e;
 }
-function tvAnnual(T) { return LG.mlb ? tvAnnualMLB(T) : (T.market * 16000 + T.pop * 800); }
+function tvAnnual(T) { return (LG.mlb ? tvAnnualMLB(T) : (T.market * 16000 + T.pop * 800)) * (isUser(T.id) ? ruleK('tv') : 1); }
 
 /* ---------- ファンクラブ ---------- */
 function fcAvgFee() { let s = 0; for (const k in FC_TIERS) s += FC_TIERS[k].mix * G.fc.fee[k]; return s; }

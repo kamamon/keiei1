@@ -109,16 +109,46 @@ const CS_NICKS = [['グリフォンズ', '鷲'], ['ペガサス', '翼'], ['コ�
 const CS_COLORS = [['#0F5BA7', '#F2C230'], ['#1E7B4A', '#F4EBD0'], ['#B3122E', '#1B1B1B'], ['#F07F1A', '#20304F'], ['#5B2C83', '#E8C35A'],
   ['#14A3C7', '#FFFFFF'], ['#2B2B2B', '#D4A017'], ['#C2185B', '#FCE4EC'], ['#00897B', '#FFD54F'], ['#8D1C1C', '#E9D8A6']];
 const CS_CASH = [50000, 100000, 200000, 350000, 500000, 1000000];
-const CS_TABS = [['team', '球団・球場'], ['fac', '施設・設備'], ['money', 'お金・運営'], ['play', '選手・スタッフ'], ['rule', '街・ルール']];
+/* タブ：[キー, 名前, 幅の狭い画面での名前] */
+const CS_TABS = [['team', '球団・球場', '球団'], ['fac', '施設・設備', '施設'], ['money', 'お金・運営', 'お金'], ['play', '選手・スタッフ', '選手'], ['rule', '街・ルール', 'ルール']];
+/* タブごとの項目（ひな形から変えた数を出すのと、タブをひな形にもどすのに使う） */
+const CS_TAB_KEYS = {
+  team: ['city', 'nick', 'kanji', 'color', 'color2', 'parent', 'region', 'stadium', 'cap', 'dome', 'owned', 'rent', 'hrF', 'sage'],
+  fac: ['fac', 'sf', 'tf', 'cond', 'eq'],
+  money: ['cash', 'loan', 'bud', 'tix', 'tv', 'sub', 'market', 'pop', 'fans', 'spn', 'ads', 'ops'],
+  play: ['str', 'ai', 'tstyle', 'star', 'agep', 'pros', 'prosN', 'frn', 'pay', 'staff', 'mstyle', 'scouts'],
+  rule: ['town', 'land', 'owner', 'trust', 'inj', 'year'] };
 /* ひな形を選び直しても引き継ぐ設定（名前・球場・お金と人気・施設のレベルはひな形から読み込み直す） */
-const CS_KEEP = ['str', 'ai', 'town', 'land', 'owner', 'year', 'trust', 'cond', 'eq', 'ops', 'loan', 'fans', 'spn', 'bud', 'tix', 'ads', 'agep', 'pros', 'frn', 'pay', 'staff', 'scouts', 'sage'];
+const CS_KEEP = ['str', 'ai', 'town', 'land', 'owner', 'year', 'trust', 'cond', 'eq', 'ops', 'loan', 'fans', 'spn', 'bud', 'tix', 'ads', 'agep', 'pros', 'frn', 'pay', 'staff', 'scouts', 'sage',
+  'tstyle', 'star', 'prosN', 'mstyle', 'tv', 'sub', 'rent', 'inj'];
+/* おすすめの設定で決め直す項目（名前と色・球場の形・開始年はそのまま） */
+const CS_DETAIL = ['owned', 'rent', 'sage', 'fac', 'sf', 'tf', 'cond', 'eq', 'ops', 'cash', 'loan', 'bud', 'tix', 'tv', 'sub', 'market', 'pop', 'fans', 'spn', 'ads',
+  'str', 'ai', 'tstyle', 'star', 'agep', 'pros', 'prosN', 'frn', 'pay', 'staff', 'mstyle', 'scouts', 'town', 'land', 'owner', 'trust', 'inj'];
+const CS_PRESETS = [
+  { k: 'easy', n: 'かんたん', d: 'お金と戦力に余裕があり、オーナーもやさしい', eqAll: true,
+    v: { cash: 500000, pop: 70, str: 's1', ai: 'w', fac: 4, cond: 'new', fans: 'many', spn: 'full', staff: 'high', owner: 'easy', trust: 75, sub: 'high', inj: 'low' } },
+  { k: 'normal', n: 'ふつう', d: 'ひな形の球団のままにもどす', v: {} },
+  { k: 'hard', n: 'むずかしい', d: '資金が少なく借金もある。戦力も施設も心もとない',
+    v: { cash: 100000, loan: 150000, pop: 40, str: 'w1', ai: 's', fac: 1, cond: 'old', sage: 45, fans: 'few', spn: 'none', staff: 'low', owner: 'hard', trust: 40, sub: 'low' } },
+  { k: 'rebuild', n: '弱小球団の再建', d: '最下位候補で人気もない。若手と有望株に賭ける',
+    v: { cash: 200000, pop: 30, str: 'w2', fac: 2, cond: 'old', sage: 35, fans: 'few', spn: 'none', tv: 'low', agep: 'young', pros: 'high', prosN: 2, pay: 'low', trust: 50 } },
+  { k: 'rich', n: '金満球団', d: 'お金も人気もスターもいるが、優勝以外は許されない', eqAll: true,
+    v: { cash: 1000000, market: 5, pop: 80, str: 's1', fac: 4, fans: 'many', spn: 'full', ads: 'many', bud: 'high', tv: 'high', agep: 'vet', pay: 'high', star: 2, owner: 'hard', trust: 45 } },
+  { k: 'expansion', n: '新球団の立ち上げ', d: '新しい球場とまっさらな街。ファンはこれから集める',
+    v: { cash: 350000, pop: 35, sage: 0, cond: 'new', fac: 3, fans: 'few', spn: 'none', ads: 'none', str: 'w1', agep: 'young', prosN: 1, town: 'empty', land: 'many', owner: 'easy', trust: 60 } },
+  { k: 'random', n: 'おまかせ', d: '細かい設定をくじで決める', v: null }];
+/* スライダーの範囲と刻み */
+const CS_RNG = { cap: { min: 15000, max: 55000, s: 1000, n: '収容人数' }, pop: { min: 20, max: 90, s: 1, n: '人気' }, hrF: { min: 0.85, max: 1.15, s: 0.01, n: '球場の広さ' },
+  sage: { min: 0, max: 60, s: 1, n: '築年数' }, trust: { min: 20, max: 90, s: 1, n: 'オーナーの信頼' } };
+const CS_MSTYLE = { '': '監督の作戦の傾向をくじで決める', '攻撃型': 'バントを控えて、打って出る', '守備型': 'バントで手堅く1点を取りにいく', '機動力型': '盗塁とバントをよく仕掛ける',
+  '育成型': '作戦（盗塁・バント）はふつう', '投手中心': '作戦（盗塁・バント）はふつう' };
 function csFrom(i) {
   const d = TEAM_DEFS[i]; const fd = csFacDefault(d.fac);
   return { base: i, city: d.city, nick: d.nick, kanji: d.kanji, color: d.color, color2: d.color2, parent: d.parent, region: d.region,
-    stadium: d.stadium, cap: d.cap, dome: d.dome, hrF: d.hrF, sage: 15, owned: false, fac: d.fac, sf: fd.sf, tf: fd.tf, cond: 'normal', eq: {}, ops: {},
-    cash: d.cash, loan: 0, market: d.market, pop: d.pop, fans: 'normal', spn: 'normal', bud: 'normal', tix: 'normal', ads: 'normal',
-    str: 'n', ai: 'n', agep: 'normal', pros: 'normal', frn: 4, pay: 'normal', staff: 'normal', scouts: 4,
-    town: 'normal', land: 'normal', owner: 'normal', trust: 55, year: START_YEAR };
+    stadium: d.stadium, cap: d.cap, dome: d.dome, hrF: d.hrF, sage: 15, owned: false, rent: 'normal', fac: d.fac, sf: fd.sf, tf: fd.tf, cond: 'normal', eq: {}, ops: {},
+    cash: d.cash, loan: 0, market: d.market, pop: d.pop, fans: 'normal', spn: 'normal', bud: 'normal', tix: 'normal', ads: 'normal', tv: 'normal', sub: 'normal',
+    str: 'n', ai: 'n', tstyle: 'normal', star: 0, agep: 'normal', pros: 'normal', prosN: 0, frn: 4, pay: 'normal', staff: 'normal', mstyle: '', scouts: 4,
+    town: 'normal', land: 'normal', owner: 'normal', trust: 55, inj: 'normal', year: START_YEAR };
 }
 /* 設備を置く施設のレベル（移動の設備はいつでも置ける） */
 function csEqLv(n, k) { const f = EQUIP[k].f || ''; if (f.startsWith('t:')) return n.tf[f.slice(2)] || 0; if (f.startsWith('s:')) return n.sf[f.slice(2)] || 0; return 99; }
@@ -136,12 +166,15 @@ function csNorm(c) {
   const fd = csFacDefault(clamp(+c.fac || 2, 1, 5)); const sf = {}, tf = {};
   for (const k in STAD_FAC) sf[k] = lv(c.sf && c.sf[k] != null ? c.sf[k] : fd.sf[k]);
   for (const k in TEAM_FAC) tf[k] = lv(c.tf && c.tf[k] != null ? c.tf[k] : fd.tf[k]);
-  const n = Object.assign({}, c, { city: t(c.city), nick, kanji: Array.from(kanji)[0], parent: t(c.parent) || t(c.city) + 'ホールディングス', stadium: t(c.stadium) || t(c.city) + 'スタジアム',
+  const n = Object.assign({}, c, { base: clamp(Math.round(+c.base || 0), 0, TEAM_DEFS.length - 1), city: t(c.city), nick, kanji: Array.from(kanji)[0], parent: t(c.parent) || t(c.city) + 'ホールディングス', stadium: t(c.stadium) || t(c.city) + 'スタジアム',
     cap: clamp(Math.round(+c.cap || 30000), 15000, 55000), pop: clamp(Math.round(+c.pop || 50), 20, 90), market: clamp(+c.market || 3, 1, 5), fac: clamp(+c.fac || 2, 1, 5), cash: Math.max(0, +c.cash || 0),
     region: clamp(+c.region || 0, 0, REGIONS.length - 1), year: clamp(Math.round(+c.year || START_YEAR), 1950, 2200),
     hrF: clamp(Math.round((+c.hrF || 1) * 100) / 100, 0.85, 1.15), sage: clamp(Math.round(+c.sage || 0), 0, 60), sf, tf, cond: key(CUSTOM_COND, c.cond),
     loan: CUSTOM_LOAN.includes(+c.loan) ? +c.loan : 0, fans: key(CUSTOM_FANS, c.fans), spn: key(CUSTOM_SPN, c.spn), bud: key(CUSTOM_BUD, c.bud), tix: key(CUSTOM_TIX, c.tix), ads: key(CUSTOM_ADS, c.ads),
     agep: key(CUSTOM_AGE, c.agep), pros: key(CUSTOM_PROS, c.pros), pay: key(CUSTOM_PAY, c.pay), staff: key(CUSTOM_STAFF, c.staff),
+    str: CUSTOM_STR[c.str] ? c.str : 'n', ai: CUSTOM_AI[c.ai] ? c.ai : 'n', town: key(CUSTOM_TOWN, c.town), land: key(CUSTOM_LAND, c.land), owner: key(CUSTOM_OWNER, c.owner),
+    tstyle: key(CUSTOM_TSTYLE, c.tstyle), star: clamp(Math.round(+c.star || 0), 0, 2), prosN: clamp(Math.round(+c.prosN || 0), 0, 3), mstyle: MGR_STYLES.includes(c.mstyle) ? c.mstyle : '',
+    tv: key(CUSTOM_TV, c.tv), sub: key(CUSTOM_SUB, c.sub), rent: key(CUSTOM_RENT, c.rent), inj: key(CUSTOM_INJ, c.inj), dome: !!c.dome, owned: !!c.owned,
     frn: clamp(Math.round(c.frn != null ? +c.frn : 4), 0, 6), scouts: clamp(Math.round(+c.scouts || 4), 1, MAX_SCOUTS), trust: clamp(Math.round(c.trust != null ? +c.trust : 55), 20, 90) });
   n.eq = csEqClean(n);
   n.ops = {}; for (const k in c.ops || {}) if (OPS[k] && OPS[k].lv[c.ops[k]]) n.ops[k] = c.ops[k];
@@ -156,6 +189,65 @@ function csRandomize(c) {
   c.parent = c.city + (LG.mlb ? rp(['・スポーツ', '・キャピタル', '・グループ', '・ホールディングス', '・パートナーズ']) : rp(['電鉄', 'フーズ', 'ガス', '信用金庫', '通信', '観光', 'ホールディングス', '製菓']));
   c.stadium = c.dome ? c.city + (LG.mlb ? '・ドーム' : 'ドーム') : c.city + (LG.mlb ? rp(['・ボールパーク', '・フィールド', '・パーク']) : rp(['スタジアム', 'ボールパーク', '市民球場', 'フィールド']));
 }
+/* 細かい設定をくじで決める（ふつうが出やすい） */
+function csRandomDetail(c) {
+  const R = Math.random, rp = a => a[Math.floor(R() * a.length)];
+  const pk = (o, pn) => R() < (pn != null ? pn : 0.45) ? 'normal' : rp(Object.keys(o).filter(k => k !== 'normal'));
+  c.cash = rp(CS_CASH); c.loan = R() < 0.7 ? 0 : rp(CUSTOM_LOAN.slice(1)); c.market = 1 + Math.floor(R() * 5); c.pop = 30 + Math.floor(R() * 51);
+  c.str = rp(Object.keys(CUSTOM_STR)); c.ai = rp(Object.keys(CUSTOM_AI)); c.owned = R() < 0.25; c.rent = pk(CUSTOM_RENT, 0.6);
+  c.fac = 1 + Math.floor(R() * 5); const fd = csFacDefault(c.fac);
+  const jit = v => R() < 0.35 ? clamp(v + (R() < 0.5 ? -1 : 1), 0, 5) : v;
+  c.sf = {}; for (const k in fd.sf) c.sf[k] = jit(fd.sf[k]); c.tf = {}; for (const k in fd.tf) c.tf[k] = jit(fd.tf[k]);
+  c.cond = pk(CUSTOM_COND); c.sage = Math.floor(R() * 50);
+  const n = csNorm(c); c.eq = {}; for (const k of eqList()) if (csEqOk(n, k) && R() < 0.3) c.eq[k] = { n: 1, farm: false };
+  c.ops = {}; for (const k in OPS) if (R() < 0.35) c.ops[k] = Math.floor(R() * OPS[k].lv.length);
+  for (const [k, o] of [['bud', CUSTOM_BUD], ['tix', CUSTOM_TIX], ['ads', CUSTOM_ADS], ['fans', CUSTOM_FANS], ['spn', CUSTOM_SPN], ['tv', CUSTOM_TV], ['sub', CUSTOM_SUB],
+    ['tstyle', CUSTOM_TSTYLE], ['agep', CUSTOM_AGE], ['pros', CUSTOM_PROS], ['pay', CUSTOM_PAY], ['staff', CUSTOM_STAFF], ['town', CUSTOM_TOWN], ['land', CUSTOM_LAND]]) c[k] = pk(o);
+  c.owner = pk(CUSTOM_OWNER, 0.6); c.inj = pk(CUSTOM_INJ, 0.6);
+  c.star = R() < 0.6 ? 0 : rp([1, 2]); c.prosN = R() < 0.5 ? 0 : rp([1, 2, 3]); c.mstyle = R() < 0.5 ? '' : rp(MGR_STYLES);
+  c.frn = rp([2, 3, 4, 4, 5]); c.scouts = 2 + Math.floor(R() * 6); c.trust = 35 + Math.floor(R() * 41);
+}
+function csClone(v) { return v === undefined ? v : JSON.parse(JSON.stringify(v)); }
+function csApplyPreset(c, P) {
+  const B = csFrom(c.base);
+  for (const k of CS_DETAIL) c[k] = csClone(B[k]);
+  if (!P.v) csRandomDetail(c);
+  else { Object.assign(c, csClone(P.v)); if (P.v.fac != null) { const fd = csFacDefault(P.v.fac); c.sf = fd.sf; c.tf = fd.tf; } }
+  if (P.eqAll) { const n = csNorm(c); c.eq = {}; for (const k of eqList()) if (csEqOk(n, k)) c.eq[k] = { n: 1, farm: false }; }
+  c.eq = csEqClean(csNorm(c));
+}
+/* ひな形から変えた項目：タブごとの数と、変えた項目 */
+function csDiff(c) {
+  const n = csNorm(c), b = csNorm(csFrom(n.base)); const keys = new Set(), cnt = {};
+  const J = v => JSON.stringify(v), opv = (x, k) => x.ops[k] != null ? x.ops[k] : OPS_STD;
+  for (const [t] of CS_TABS) {
+    let m = 0;
+    for (const k of CS_TAB_KEYS[t]) {
+      let d = 0;
+      if (k === 'sf' || k === 'tf') { for (const x in n[k]) if (n[k][x] !== b[k][x]) d++; }
+      else if (k === 'eq') d = J(n.eq) !== J(b.eq) ? 1 : 0;   // 設備はまとめて1項目
+      else if (k === 'ops') { for (const x in OPS) if (opv(n, x) !== opv(b, x)) d++; }
+      else if (k === 'fac') { if (n.fac !== b.fac) keys.add('fac'); }
+      else if ((k === 'frn' && LG.mlb) || (k === 'rent' && n.owned)) d = 0;
+      else d = J(n[k]) !== J(b[k]) ? 1 : 0;
+      if (d) { keys.add(k); m += d; }
+    }
+    cnt[t] = m;
+  }
+  return { n, b, keys, cnt };
+}
+const csDot = () => '<span class="cs-dot" title="ひな形から変えた項目" aria-label="変更あり"></span>';
+/* 保存した設定（このブラウザに残す。リーグごと） */
+const CS_SAVE_MAX = 12;
+function csSaveKey() { return 'kyudan_cs_' + LG.mode; }
+function csSaves() { try { const a = JSON.parse(localStorage.getItem(csSaveKey()) || '[]'); return Array.isArray(a) ? a.filter(x => x && x.id && x.c) : []; } catch (e) { return []; } }
+function csSavesPut(a) { try { localStorage.setItem(csSaveKey(), JSON.stringify(a)); return true; } catch (e) { return false; } }
+function csSaveItem(c, last) {
+  const n = csNorm(c);
+  return { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), nm: `${n.city}${LG.mlb ? '・' : ''}${n.nick}` || 'カスタム球団', at: new Date().toISOString(),
+    c: csClone(c), user: UI.title.name || '', policy: UI.title.policy || 'balance', last: !!last };
+}
+function csDate(s) { const d = new Date(s); return isNaN(d.getTime()) ? '' : `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
 /* 球場の広さ（本塁打の出やすさ） */
 function csParkName(v) { return v >= 1.06 ? '狭い（打者有利）' : v <= 0.94 ? '広い（投手有利）' : 'ふつう'; }
 const CS_FMT = { cap: v => comma(v) + '人', pop: v => v, hrF: v => `${csParkName(v)} ${(+v).toFixed(2)}`, sage: v => v + '年', trust: v => v };
@@ -166,37 +258,60 @@ function csEqSum(n) {
   return { cnt, val, up };
 }
 function csFacAvg(n) { const L = Object.values(n.sf).concat(Object.values(n.tf)); return L.reduce((a, b) => a + b, 0) / L.length; }
+/* 難易度を上げ下げしている主なもの */
+function csStarWhy(n) {
+  const L = customStarTerms(n).filter(x => Math.abs(x.v) >= 0.05).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+  const up = L.filter(x => x.v > 0).slice(0, 3).map(x => x.n), dn = L.filter(x => x.v < 0).slice(0, 3).map(x => x.n);
+  if (!up.length && !dn.length) return '<p class="cs-why small muted">ひな形の球団と同じくらいの難しさです</p>';
+  return `<div class="cs-why small">${up.length ? `<div><span class="up">やさしく</span>${esc(up.join('・'))}</div>` : ''}${dn.length ? `<div><span class="dn">むずかしく</span>${esc(dn.join('・'))}</div>` : ''}</div>`;
+}
 function csPlate(c) {
   const n = csNorm(c); const T = { color: n.color, color2: n.color2, kanji: n.kanji };
   const b = TEAM_DEFS[n.base]; const st = customStars(n); const E = csEqSum(n);
-  const cap = n.cap + n.sf.seats * 2000;
-  return `<div class="cs-plate" style="--c:${n.color};--c2:${n.color2}">${emblem(T, 84)}<div class="nm">${esc(n.city || '（都市名）')}${LG.mlb ? '・' : ''}${esc(n.nick || '（愛称）')}</div>
-    <div class="sub">${LEAGUES[b.league]}${LG.mlb ? ' ' + LG.divs[b.div] : ''}　${esc(n.stadium)}</div></div>
-    <div class="panel"><div class="panel-b"><dl class="kv">
-      <dt>難易度の目安</dt><dd>${stars(st)}</dd>
+  const cap = n.cap + n.sf.seats * 2000; const open = !!UI.title.sumOpen;
+  const extra = [n.star ? `看板選手${n.star}人` : '', n.prosN ? `有望株${n.prosN}人` : ''].filter(Boolean);
+  return `<div class="cs-plate" style="--c:${n.color};--c2:${n.color2}">${emblem(T, 84)}<div class="cs-plate-t"><div class="nm">${esc(n.city || '（都市名）')}${LG.mlb ? '・' : ''}${esc(n.nick || '（愛称）')}</div>
+    <div class="sub">${LEAGUES[b.league]}${LG.mlb ? ' ' + LG.divs[b.div] : ''}　${esc(n.stadium)}</div></div></div>
+    <div class="panel cs-sum${open ? ' open' : ''}"><button class="cs-sum-t" data-a="csSum" aria-expanded="${open}"><span>難易度 ${stars(st)}</span><span class="small muted">設定のまとめ ${open ? '▴' : '▾'}</span></button>
+    <div class="panel-b cs-sum-b"><dl class="kv"><dt>難易度の目安</dt><dd>${stars(st)}</dd></dl>${csStarWhy(n)}<dl class="kv" style="margin-top:10px">
       <dt>本拠地</dt><dd>${comma(cap)}人・${n.dome ? 'ドーム' : '屋外'}・${n.owned ? '自前' : '借りる'}</dd>
       <dt>球場</dt><dd>${csParkName(n.hrF)}・築${n.sage}年</dd>
-      <dt>施設</dt><dd>平均Lv${csFacAvg(n).toFixed(1)}・${CUSTOM_COND[n.cond].n}</dd>
-      <dt>設備</dt><dd>${E.cnt ? `${E.cnt}点（${fmtOku(E.val)}）` : 'なし'}</dd>
+      <dt>施設</dt><dd>平均Lv${csFacAvg(n).toFixed(1)}・${CUSTOM_COND[n.cond].n}・設備${E.cnt ? E.cnt + '点' : 'なし'}</dd>
       <dt>資金</dt><dd>${fmtOku(n.cash)}${n.loan ? `<span class="small muted">（借金 ${fmtOku(n.loan)}）</span>` : ''}</dd>
       <dt>戦力</dt><dd>${CUSTOM_STR[n.str].n}／他球団 ${CUSTOM_AI[n.ai].n}</dd>
-      <dt>選手</dt><dd>${CUSTOM_AGE[n.agep].n}・伸びしろ${CUSTOM_PROS[n.pros].n}</dd>
+      <dt>選手</dt><dd>${CUSTOM_AGE[n.agep].n}・${CUSTOM_TSTYLE[n.tstyle].n}${extra.length ? '・' + extra.join('・') : ''}</dd>
       <dt>スタッフ</dt><dd>能力${CUSTOM_STAFF[n.staff].n}・スカウト${n.scouts}人</dd>
       <dt>街</dt><dd>${CUSTOM_TOWN[n.town].n}・土地${CUSTOM_LAND[n.land].n}</dd>
       <dt>オーナー</dt><dd>${CUSTOM_OWNER[n.owner].n}・信頼${n.trust}</dd>
+      <dt>ルール</dt><dd>ケガ${CUSTOM_INJ[n.inj].n}・支援${CUSTOM_SUB[n.sub].n}</dd>
       <dt>開始</dt><dd>${n.year}年</dd>
     </dl><p class="small" style="margin:10px 0 0">オーナーの期待：「${ownerHope({ star: st })}」</p></div></div>
     <button class="btn pri cs-go" data-a="csStart">この球団で始める</button>`;
 }
-function csRefresh() { const el = document.getElementById('csSide'); if (el) el.innerHTML = csPlate(UI.title.c); }
-/* 施設1つ分：レベルと、そこに置く設備 */
-function csFacBlock(n, kind, k) {
+/* 幅の狭い画面で下に出しておく帯（難易度と始めるボタン） */
+function csBar(c) { const st = customStars(csNorm(c)); return `<div class="cs-bar-in"><div><div class="small muted">難易度の目安</div>${stars(st)}</div><button class="btn pri" data-a="csStart">この球団で始める</button></div>`; }
+function csTabsHtml(D, tab) {
+  return CS_TABS.map(([v, l, s]) => `<button role="tab" data-a="csTab" data-v="${v}" class="${v === tab ? 'on' : ''}" aria-selected="${v === tab}"><span class="tl">${l}</span><span class="ts">${s}</span>${D.cnt[v] ? `<span class="cnt" title="ひな形から変えた項目の数">${D.cnt[v]}</span>` : ''}</button>`).join('');
+}
+function csRefresh() {
+  const c = UI.title.c; if (!c) return;
+  const side = document.getElementById('csSide'); if (side) side.innerHTML = mlbText(csPlate(c));
+  const bar = document.getElementById('csBar'); if (bar) bar.innerHTML = mlbText(csBar(c));
+  const tb = document.getElementById('csTabs'); if (tb) tb.innerHTML = mlbText(csTabsHtml(csDiff(c), getTab('cs', 'team')));
+}
+/* 施設1つ分：レベルと、そこに置く設備（設備の一覧は開いたときだけ出す） */
+function csFacBlock(n, kind, k, B) {
   const D = kind === 's' ? STAD_FAC[k] : TEAM_FAC[k]; const lv = (kind === 's' ? n.sf : n.tf)[k];
-  const eqs = eqList().filter(x => EQUIP[x].f === (kind === 's' ? 's:' : 't:') + k);
+  const fk = (kind === 's' ? 's:' : 't:') + k; const eqs = eqList().filter(x => EQUIP[x].f === fk);
   const note = k === 'seats' && lv ? `（＋${comma(lv * 2000)}席）` : '';
-  return `<div class="csf"><div class="csf-h"><div class="csf-n"><b>${esc(D.n)}</b>${note}<div class="small muted">${esc(D.d)}</div></div>
-    <div class="csf-lv"><span class="small muted">Lv</span>${seg('csFac', [0, 1, 2, 3, 4, 5].map(v => [v, String(v)]), lv, `data-kind="${kind}" data-k="${k}"`)}</div></div>
-    ${eqs.length ? `<div class="csf-eq">${eqs.map(x => csEqItem(n, x)).join('')}</div>` : ''}</div>`;
+  const chg = B && (kind === 's' ? B.sf : B.tf)[k] !== lv;
+  const on = eqs.filter(x => n.eq[x]); const okN = eqs.filter(x => csEqOk(n, x) && !n.eq[x]).length;
+  const open = !!(UI.title.facOpen || {})[fk];
+  const tog = eqs.length ? `<button class="btn sm csf-t${open ? ' on' : ''}" data-a="csFacOpen" data-k="${fk}" aria-expanded="${open}">設備 ${on.length}/${eqs.length} ${open ? '▴' : '▾'}</button>` : '';
+  const chips = !open && on.length ? `<div class="csf-chips">${on.map(x => `<span class="csf-chip">${esc(EQUIP[x].n)}${n.eq[x].n > 1 ? '×' + n.eq[x].n : ''}${n.eq[x].farm ? '・2軍にも' : ''}</span>`).join('')}</div>` : '';
+  const list = open ? `<div class="csf-eq">${eqs.map(x => csEqItem(n, x)).join('')}</div><div class="row csf-act"><button class="btn xs" data-a="csEqFac" data-k="${fk}" data-v="1" ${okN ? '' : 'disabled'}>置けるものをすべて置く</button><button class="btn xs" data-a="csEqFac" data-k="${fk}" data-v="0" ${on.length ? '' : 'disabled'}>この施設の設備を外す</button></div>` : '';
+  return `<div class="csf"><div class="csf-h"><div class="csf-n"><b>${esc(D.n)}</b>${chg ? csDot() : ''}${note}<div class="small muted">${esc(D.d)}</div></div>
+    <div class="csf-lv"><span class="small muted">Lv</span>${seg('csFac', [0, 1, 2, 3, 4, 5].map(v => [v, String(v)]), lv, `data-kind="${kind}" data-k="${k}"`)}${tog}</div></div>${chips}${list}</div>`;
 }
 function csEqItem(n, k) {
   const d = EQUIP[k]; const e = n.eq[k]; const ok = csEqOk(n, k);
@@ -207,84 +322,120 @@ function csEqItem(n, k) {
   if (e && d.farm) h += `<label class="chk small"><input type="checkbox" data-c="csEqF" data-k="${k}" ${e.farm ? 'checked' : ''}>2軍にも</label>`;
   return `<div class="eqi">${h}</div>`;
 }
+function csSavesHtml(L) {
+  const row = x => {
+    let st = ''; try { st = stars(customStars(csNorm(x.c))); } catch (e) { }
+    return `<div class="cs-sv"><div class="cs-sv-n"><b>${esc(x.nm || 'カスタム球団')}</b>${x.last ? '<span class="cs-tag">前回始めた設定</span>' : ''}<div class="small muted">${esc(csDate(x.at))}　${st}</div></div>
+      <button class="btn sm" data-a="csLoadCfg" data-v="${esc(x.id)}">読み込む</button><button class="btn sm" data-a="csDelCfg" data-v="${esc(x.id)}" aria-label="${esc(x.nm || '')}を消す">消す</button></div>`;
+  };
+  return `<div class="cs-saves"><div class="row" style="justify-content:space-between;gap:8px"><b class="small">保存した設定</b><button class="btn sm pri" data-a="csSave">いまの設定を保存</button></div>
+    ${L.length ? L.filter(x => x.last).concat(L.filter(x => !x.last)).map(row).join('') : '<p class="small muted" style="margin:6px 0 0">まだありません。「いまの設定を保存」で、この画面の設定をこのブラウザに残せます（始めた設定も自動で残ります）。</p>'}</div>`;
+}
 function titleCustom() {
   const s = UI.title; const c = s.c || (s.c = csFrom(s.team != null ? s.team : 7));
-  const n = csNorm(c); const tab = getTab('cs', 'team');
-  const f = (label, html, note) => `<div class="cf"><div class="cf-l">${label}</div><div class="cf-v">${html}${note ? `<div class="note">${note}</div>` : ''}</div></div>`;
+  const D = csDiff(c); const n = D.n, B = D.b; const tab = getTab('cs', 'team');
+  const f = (label, html, note, keys) => `<div class="cf"><div class="cf-l">${label}${keys === true || (Array.isArray(keys) && keys.some(k => D.keys.has(k))) ? csDot() : ''}</div><div class="cf-v">${html}${note ? `<div class="note">${note}</div>` : ''}</div></div>`;
   const txt = (k, max, w) => `<input class="inp" ${w ? `style="flex:0 0 ${w}"` : ''} maxlength="${max}" value="${esc(c[k])}" data-i="csTxt" data-k="${k}" aria-label="${k}">`;
-  const sg = (k, opts) => seg('csSet', opts, typeof c[k] === 'boolean' ? (c[k] ? 1 : 0) : c[k], `data-k="${k}"`);
-  const rng = (k, min, max, step, label) => `<input type="range" min="${min}" max="${max}" step="${step}" value="${n[k]}" data-i="csNum" data-k="${k}" aria-label="${label || k}"><output data-out="${k}">${CS_FMT[k](n[k])}</output>`;
+  const sg = (k, opts) => seg('csSet', opts, typeof n[k] === 'boolean' ? (n[k] ? 1 : 0) : n[k], `data-k="${k}"`);
+  const rng = k => { const R = CS_RNG[k]; return `<div class="cs-rng"><button class="btn sm" data-a="csStep" data-k="${k}" data-d="-1" aria-label="${R.n}を下げる">−</button><input type="range" min="${R.min}" max="${R.max}" step="${R.s}" value="${n[k]}" data-i="csNum" data-k="${k}" aria-label="${R.n}"><button class="btn sm" data-a="csStep" data-k="${k}" data-d="1" aria-label="${R.n}を上げる">＋</button><output data-out="${k}">${CS_FMT[k](n[k])}</output></div>`; };
   const objOpts = o => Object.entries(o).map(([k, v]) => [k, v.n]);
   const dsc = (o, k) => (o[n[k]] || {}).d || '';
   let body = '';
   if (tab === 'team') {
-    body = panel('球団', f('ひな形', `<select class="inp" data-c="csBase">${TEAM_DEFS.map((d, i) => opt(i, `${d.city}${LG.mlb ? '・' : ''}${d.nick}（${LEAGUES[d.league]}${LG.mlb ? ' ' + LG.divs[d.div] : ''}）`, c.base)).join('')}</select>`, 'この球団の枠（リーグと日程）を使います。選び直すと、名前・球場・お金と人気・施設のレベルを読み込み直します。') +
-      f('都市名', txt('city', 8)) + f('愛称', txt('nick', 12)) + f('マークの文字', txt('kanji', 2, '4.5em'), '漢字1文字がおすすめです') +
-      f('チームカラー', `<input type="color" value="${esc(c.color)}" data-i="csTxt" data-k="color" aria-label="メインカラー"><span class="small muted">メイン</span><input type="color" value="${esc(c.color2)}" data-i="csTxt" data-k="color2" aria-label="サブカラー"><span class="small muted">サブ</span>`) +
-      f('親会社', txt('parent', 20)) +
-      f('本拠地の地域', `<select class="inp" data-c="csSel" data-k="region">${REGIONS.map((r, i) => opt(i, r, c.region)).join('')}</select>`, '地元出身の有望株やスカウトの担当地域に関わります'),
+    const L = csSaves();
+    body = panel('おすすめの設定', `<div class="cs-pre">${CS_PRESETS.map(P => `<button class="cs-pc" data-a="csPreset" data-v="${P.k}"><b>${P.n}</b><span>${P.d}</span></button>`).join('')}</div>
+      <p class="small muted" style="margin:8px 0 0">名前と色・球場の形・開始年はそのままで、ほかの設定をまとめて決め直します。</p>${s.svOpen ? csSavesHtml(L) : ''}`,
+      { act: `<button class="btn sm${s.svOpen ? ' on' : ''}" data-a="csSv" aria-expanded="${!!s.svOpen}">保存した設定${L.length ? `（${L.length}）` : ''} ${s.svOpen ? '▴' : '▾'}</button>` }) +
+      panel('球団', f('ひな形', `<select class="inp" data-c="csBase">${TEAM_DEFS.map((d, i) => opt(i, `${d.city}${LG.mlb ? '・' : ''}${d.nick}（${LEAGUES[d.league]}${LG.mlb ? ' ' + LG.divs[d.div] : ''}）`, c.base)).join('')}</select>`, 'この球団の枠（リーグと日程）を使います。選び直すと、名前・球場・お金と人気を読み込み直します（自分で変えた施設や細かい設定は残ります）。') +
+      f('都市名', txt('city', 8), '', ['city']) + f('愛称', txt('nick', 12), '', ['nick']) + f('マークの文字', txt('kanji', 2, '4.5em'), '漢字1文字がおすすめです', ['kanji']) +
+      f('チームカラー', `<input type="color" value="${esc(c.color)}" data-i="csTxt" data-k="color" aria-label="メインカラー"><span class="small muted">メイン</span><input type="color" value="${esc(c.color2)}" data-i="csTxt" data-k="color2" aria-label="サブカラー"><span class="small muted">サブ</span>`, '', ['color', 'color2']) +
+      f('親会社', txt('parent', 20), '', ['parent']) +
+      f('本拠地の地域', `<select class="inp" data-c="csSel" data-k="region">${REGIONS.map((r, i) => opt(i, r, c.region)).join('')}</select>`, '地元出身の有望株やスカウトの担当地域に関わります', ['region']),
       { act: '<button class="btn sm" data-a="csRandom">名前と色をおまかせ</button>' }) +
-      panel('球場', f('球場名', txt('stadium', 20)) + f('収容人数', rng('cap', 15000, 55000, 1000, '収容人数'), 'スタンド増設（施設・設備）のレベル1つにつき、さらに2,000席増えます') +
-      f('屋根', sg('dome', [[0, '屋外'], [1, 'ドーム']]), 'ドームは雨天中止がなく、使用料が高めです') +
-      f('持ち主', sg('owned', [[0, '借りる'], [1, '自前で保有']]), '自前なら使用料がかからず、維持費がかかります') +
-      f('球場の広さ', rng('hrF', 0.85, 1.15, 0.01, '球場の広さ'), '本塁打の出やすさ。1.00がふつうで、大きいほど打者に有利です') +
-      f('築年数', rng('sage', 0, 60, 1, '築年数'), '古い球場ほど観客の満足度が下がります（1年につき0.25、最大12）'));
+      panel('球場', f('球場名', txt('stadium', 20), '', ['stadium']) + f('収容人数', rng('cap'), 'スタンド増設（施設・設備）のレベル1つにつき、さらに2,000席増えます', ['cap']) +
+      f('屋根', sg('dome', [[0, '屋外'], [1, 'ドーム']]), 'ドームは雨天中止がなく、使用料が高めです', ['dome']) +
+      f('持ち主', sg('owned', [[0, '借りる'], [1, '自前で保有']]), '自前なら使用料がかからず、維持費がかかります', ['owned']) +
+      (n.owned ? '' : f('使用料', sg('rent', objOpts(CUSTOM_RENT)), dsc(CUSTOM_RENT, 'rent'), ['rent'])) +
+      f('球場の広さ', rng('hrF'), '本塁打の出やすさ。1.00がふつうで、大きいほど打者に有利です', ['hrF']) +
+      f('築年数', rng('sage'), '古い球場ほど観客の満足度が下がります（1年につき0.25、最大12）', ['sage']));
   } else if (tab === 'fac') {
-    const E = csEqSum(n);
-    body = panel('まとめて決める', f('設備の水準', sg('fac', [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']]), '選ぶと、下の施設のレベルをこの水準に合わせて決め直します') +
-      f('施設の状態', sg('cond', objOpts(CUSTOM_COND)), dsc(CUSTOM_COND, 'cond')) +
-      f('設備', `<span>${E.cnt ? `${E.cnt}点・価格の合計 ${fmtOku(E.val)}・年間の保守費 ${fmtOku(E.up)}` : 'なし'}</span><button class="btn sm" data-a="csEqAll">置けるものをすべて置く</button><button class="btn sm" data-a="csEqNone">すべて外す</button>`,
-        '最初から置いてある設備はお金がかかりません。年間の保守費は毎年かかります。置ける設備は施設のレベルで決まります') +
-      '<p class="small muted" style="margin:10px 0 0">施設ごとに細かく決めるには、下でレベルと設備を選びます。設備の名前にカーソルを合わせると、説明と価格が出ます。</p>') +
-      panel('球場の施設', Object.keys(STAD_FAC).map(k => csFacBlock(n, 's', k)).join('')) +
-      panel('チーム施設', Object.keys(TEAM_FAC).map(k => csFacBlock(n, 't', k)).join('')) +
+    const E = csEqSum(n); const fo = s.facOpen || {}; const anyOpen = Object.keys(fo).some(k => fo[k]);
+    body = panel('まとめて決める', f('設備の水準', sg('fac', [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']]), '選ぶと、下の施設のレベルをこの水準に合わせて決め直します', ['fac']) +
+      f('施設の状態', sg('cond', objOpts(CUSTOM_COND)), dsc(CUSTOM_COND, 'cond'), ['cond']) +
+      f('設備', `<span>${E.cnt ? `${E.cnt}点・価格の合計 ${fmtOku(E.val)}・年間の保守費 ${fmtOku(E.up)}` : 'なし'}</span><button class="btn sm" data-a="csEqAll">置けるものをすべて置く</button><button class="btn sm" data-a="csEqNone" ${E.cnt ? '' : 'disabled'}>すべて外す</button>`,
+        '最初から置いてある設備はお金がかかりません。年間の保守費は毎年かかります。置ける設備は施設のレベルで決まります', ['eq']) +
+      '<p class="small muted" style="margin:10px 0 0">施設ごとにレベルを選び、「設備」を開くと1点ずつ置けます。</p>',
+      { act: `<button class="btn sm" data-a="csFacOpenAll" data-v="${anyOpen ? 0 : 1}">${anyOpen ? '設備の一覧をすべて閉じる' : '設備の一覧をすべて開く'}</button>` }) +
+      panel('球場の施設', Object.keys(STAD_FAC).map(k => csFacBlock(n, 's', k, B)).join('')) +
+      panel('チーム施設', Object.keys(TEAM_FAC).map(k => csFacBlock(n, 't', k, B)).join('')) +
       (eqList().some(k => EQUIP[k].f === 'move') ? panel('移動', `<div class="csf-eq">${eqList().filter(k => EQUIP[k].f === 'move').map(k => csEqItem(n, k)).join('')}</div><p class="small muted" style="margin:6px 0 0">${eqList().filter(k => EQUIP[k].f === 'move').map(k => `${esc(EQUIP[k].n)}：${esc(EQUIP[k].road)}`).join('　')}</p>`) : '');
   } else if (tab === 'money') {
+    const opv = (x, k) => x.ops[k] != null ? x.ops[k] : OPS_STD;
     const opsRows = OPS_GROUPS.map(g => `<h5 class="edm-g">${esc(g.n)}</h5>` + Object.keys(OPS).filter(k => OPS[k].g === g.k).map(k => {
-      const D = OPS[k]; const cur = n.ops[k] != null ? n.ops[k] : OPS_STD;
-      return f(esc(D.n), `<select class="inp" data-c="csOps" data-k="${k}" aria-label="${esc(D.n)}">${D.lv.map((L, i) => opt(i, lgPick(L.n) + (D.c ? `（年${fmtOku(opsTierCost(k, i))}）` : ''), cur)).join('')}</select>`, esc(lgPick(D.lv[cur].d)));
+      const Dk = OPS[k]; const cur = opv(n, k);
+      return f(esc(Dk.n), `<select class="inp" data-c="csOps" data-k="${k}" aria-label="${esc(Dk.n)}">${Dk.lv.map((L, i) => opt(i, lgPick(L.n) + (Dk.c ? `（年${fmtOku(opsTierCost(k, i))}）` : ''), cur)).join('')}</select>`, esc(lgPick(Dk.lv[cur].d)), cur !== opv(B, k));
     }).join('')).join('');
-    body = panel('お金', f('資金', sg('cash', CS_CASH.map(v => [v, fmtOku(v).replace('円', '')]))) +
-      f('借金', sg('loan', CUSTOM_LOAN.map(v => [v, v ? fmtOku(v).replace('円', '') : 'なし'])), '前の経営から引き継ぐ借金。10年で返し、利息もかかります') +
-      f('予算', sg('bud', objOpts(CUSTOM_BUD)), dsc(CUSTOM_BUD, 'bud')) +
-      f('チケットの値段', sg('tix', objOpts(CUSTOM_TIX)), dsc(CUSTOM_TIX, 'tix'))) +
-      panel('人気とファン', f('市場規模', sg('market', [[1, '1 小'], [2, '2'], [3, '3'], [4, '4'], [5, '5 大']]), '都市の大きさ。観客・スポンサー・放映権の土台になります') +
-        f('人気', rng('pop', 20, 90, 1, '人気')) +
-        f('ファンの数', sg('fans', objOpts(CUSTOM_FANS)), dsc(CUSTOM_FANS, 'fans')) +
-        f('スポンサー', sg('spn', objOpts(CUSTOM_SPN)), dsc(CUSTOM_SPN, 'spn')) +
-        f('広告', sg('ads', objOpts(CUSTOM_ADS)), dsc(CUSTOM_ADS, 'ads'))) +
+    const cashOpts = [...new Set(CS_CASH.concat([B.cash, n.cash]))].sort((x, y) => x - y);   // ひな形の資金も選べるように
+    body = panel('お金', f('資金', sg('cash', cashOpts.map(v => [v, fmtOku(v).replace('円', '')])), `ひな形の球団は${fmtOku(B.cash)}`, ['cash']) +
+      f('借金', sg('loan', CUSTOM_LOAN.map(v => [v, v ? fmtOku(v).replace('円', '') : 'なし'])), '前の経営から引き継ぐ借金。10年で返し、利息もかかります', ['loan']) +
+      f('予算', sg('bud', objOpts(CUSTOM_BUD)), dsc(CUSTOM_BUD, 'bud'), ['bud']) +
+      f('チケットの値段', sg('tix', objOpts(CUSTOM_TIX)), dsc(CUSTOM_TIX, 'tix'), ['tix']) +
+      f('放映権料', sg('tv', objOpts(CUSTOM_TV)), dsc(CUSTOM_TV, 'tv'), ['tv']) +
+      f('親会社の支援', sg('sub', objOpts(CUSTOM_SUB)), dsc(CUSTOM_SUB, 'sub'), ['sub'])) +
+      panel('人気とファン', f('市場規模', sg('market', [[1, '1 小'], [2, '2'], [3, '3'], [4, '4'], [5, '5 大']]), '都市の大きさ。観客・スポンサー・放映権の土台になります', ['market']) +
+        f('人気', rng('pop'), '', ['pop']) +
+        f('ファンの数', sg('fans', objOpts(CUSTOM_FANS)), dsc(CUSTOM_FANS, 'fans'), ['fans']) +
+        f('スポンサー', sg('spn', objOpts(CUSTOM_SPN)), dsc(CUSTOM_SPN, 'spn'), ['spn']) +
+        f('広告', sg('ads', objOpts(CUSTOM_ADS)), dsc(CUSTOM_ADS, 'ads'), ['ads'])) +
       panel('運営プラン', '<p class="small muted" style="margin:0 0 4px">遠征・医療・食事・生活・2軍と分析の体制。始めてからも「チーム運営」で変えられます。</p>' + opsRows);
   } else if (tab === 'play') {
-    body = panel('戦力', f('自分の球団', sg('str', objOpts(CUSTOM_STR))) + f('ほかの11球団', sg('ai', objOpts(CUSTOM_AI)))) +
-      panel('選手の顔ぶれ', f('年齢構成', sg('agep', objOpts(CUSTOM_AGE)), dsc(CUSTOM_AGE, 'agep')) +
-        f('若手の伸びしろ', sg('pros', objOpts(CUSTOM_PROS)), dsc(CUSTOM_PROS, 'pros')) +
-        (LG.mlb ? '' : f('外国人選手', sg('frn', [0, 1, 2, 3, 4, 5, 6].map(v => [v, v + '人'])), '1軍に登録できるのは4人までです')) +
-        f('年俸の総額', sg('pay', objOpts(CUSTOM_PAY)), dsc(CUSTOM_PAY, 'pay')) +
-        '<p class="small muted" style="margin:10px 0 0">戦力（1軍の力）はそのままで、選手の顔ぶれを変えます。</p>') +
-      panel('スタッフ', f('監督・コーチ・スカウトの能力', sg('staff', objOpts(CUSTOM_STAFF)), dsc(CUSTOM_STAFF, 'staff')) +
-        f('スカウトの人数', sg('scouts', Array.from({ length: MAX_SCOUTS }, (_, i) => [i + 1, i + 1 + '人'])), '担当地域の有望株を見つけやすくなります。人数分の人件費がかかります'));
+    const starNote = n.star === 2 ? '主力の打者と先発投手が、リーグを代表するスターになる。ほかの選手は少し弱くなる' : n.star === 1 ? '主力の打者が、リーグを代表するスターになる。ほかの選手は少し弱くなる' : 'リーグを代表するスター選手。人気が高く、球団の顔になる';
+    body = panel('戦力', f('自分の球団', sg('str', objOpts(CUSTOM_STR)), '', ['str']) + f('ほかの11球団', sg('ai', objOpts(CUSTOM_AI)), '', ['ai']) +
+        f('チームの持ち味', sg('tstyle', objOpts(CUSTOM_TSTYLE)), dsc(CUSTOM_TSTYLE, 'tstyle'), ['tstyle']) +
+        f('看板選手', sg('star', [[0, 'なし'], [1, '1人'], [2, '2人']]), starNote, ['star']) +
+        '<p class="small muted" style="margin:10px 0 0">戦力は1軍の平均の力です。持ち味と看板選手は、その平均を保ったまま力の配り方を変えます。</p>') +
+      panel('選手の顔ぶれ', f('年齢構成', sg('agep', objOpts(CUSTOM_AGE)), dsc(CUSTOM_AGE, 'agep'), ['agep']) +
+        f('若手の伸びしろ', sg('pros', objOpts(CUSTOM_PROS)), dsc(CUSTOM_PROS, 'pros'), ['pros']) +
+        f('目玉の有望株', sg('prosN', [[0, 'なし'], [1, '1人'], [2, '2人'], [3, '3人']]), '2軍や育成の若手のうち、伸びしろがとびきり大きい選手。始めたときのニュースで名前がわかります', ['prosN']) +
+        (LG.mlb ? '' : f('外国人選手', sg('frn', [0, 1, 2, 3, 4, 5, 6].map(v => [v, v + '人'])), '1軍に登録できるのは4人までです', ['frn'])) +
+        f('年俸の総額', sg('pay', objOpts(CUSTOM_PAY)), dsc(CUSTOM_PAY, 'pay'), ['pay'])) +
+      panel('スタッフ', f('監督のタイプ', sg('mstyle', [['', 'おまかせ']].concat(MGR_STYLES.map(x => [x, x]))), esc(CS_MSTYLE[n.mstyle] || ''), ['mstyle']) +
+        f('監督・コーチ・スカウトの能力', sg('staff', objOpts(CUSTOM_STAFF)), dsc(CUSTOM_STAFF, 'staff'), ['staff']) +
+        f('スカウトの人数', sg('scouts', Array.from({ length: MAX_SCOUTS }, (_, i) => [i + 1, i + 1 + '人'])), '担当地域の有望株を見つけやすくなります。人数分の人件費がかかります', ['scouts']));
   } else {
     const pol = Object.entries(POLICIES).map(([k, p]) => `<label class="lot-row" style="cursor:pointer"><input type="radio" name="pol" value="${k}" ${s.policy === k ? 'checked' : ''} data-c="tPol"><div><b>${p.n}</b><div class="small muted">${p.d}</div></div></label>`).join('');
-    body = panel('街', f('球場の周り', sg('town', objOpts(CUSTOM_TOWN)), CUSTOM_TOWN[c.town].d) + f('最初の土地', sg('land', objOpts(CUSTOM_LAND)), CUSTOM_LAND[c.land].d)) +
-      panel('ルール', f('オーナー', sg('owner', objOpts(CUSTOM_OWNER)), CUSTOM_OWNER[c.owner].d) +
-        f('オーナーの信頼', rng('trust', 20, 90, 1, 'オーナーの信頼'), 'はじめの信頼。ふつうは55で、低いほど早く結果を求められます') +
-        f('開始年', `<input class="inp num" type="number" min="1950" max="2200" style="flex:0 0 7em" value="${c.year}" data-c="csYear" aria-label="開始年"><span class="small muted">年</span>`)) +
+    body = panel('街', f('球場の周り', sg('town', objOpts(CUSTOM_TOWN)), CUSTOM_TOWN[n.town].d, ['town']) + f('最初の土地', sg('land', objOpts(CUSTOM_LAND)), CUSTOM_LAND[n.land].d, ['land'])) +
+      panel('ルール', f('オーナー', sg('owner', objOpts(CUSTOM_OWNER)), CUSTOM_OWNER[n.owner].d, ['owner']) +
+        f('オーナーの信頼', rng('trust'), 'はじめの信頼。ふつうは55で、低いほど早く結果を求められます', ['trust']) +
+        f('ケガの起こりやすさ', sg('inj', objOpts(CUSTOM_INJ)), dsc(CUSTOM_INJ, 'inj'), ['inj']) +
+        f('開始年', `<input class="inp num" type="number" min="1950" max="2200" style="flex:0 0 7em" value="${n.year}" data-c="csYear" aria-label="開始年"><span class="small muted">年</span>`, '', ['year'])) +
       panel('あなた', f('名前', `<input class="inp" maxlength="16" placeholder="球団社長" value="${esc(s.name)}" data-i="tName" aria-label="あなたの名前">`) + `<div class="lot" style="margin-top:10px">${pol}</div>`);
   }
   const ti = CS_TABS.findIndex(x => x[0] === tab);
-  const nav = `<div class="row cs-nav"><button class="btn" data-a="tBack">戻る</button><span class="sp"></span>${ti > 0 ? `<button class="btn" data-a="csTab" data-v="${CS_TABS[ti - 1][0]}">← ${CS_TABS[ti - 1][1]}</button>` : ''}${ti < CS_TABS.length - 1 ? `<button class="btn" data-a="csTab" data-v="${CS_TABS[ti + 1][0]}">${CS_TABS[ti + 1][1]} →</button>` : ''}<button class="btn pri" data-a="csStart">この球団で始める</button></div>`;
+  const note = (s.undo ? `<div class="cs-note"><span>${esc(s.undo.msg)}</span><button class="btn sm" data-a="csUndo">元に戻す</button></div>` : '') +
+    (D.cnt[tab] ? `<div class="cs-note"><span>${csDot()}このタブでひな形から変えた項目：${D.cnt[tab]}</span><button class="btn sm" data-a="csResetTab" data-v="${tab}">このタブをひな形にもどす</button></div>` : '');
+  const nav = `<div class="row cs-nav"><button class="btn" data-a="tBack">戻る</button><button class="btn" data-a="csSave">設定を保存</button><span class="sp"></span>${ti > 0 ? `<button class="btn" data-a="csTab" data-v="${CS_TABS[ti - 1][0]}">← ${CS_TABS[ti - 1][1]}</button>` : ''}${ti < CS_TABS.length - 1 ? `<button class="btn" data-a="csTab" data-v="${CS_TABS[ti + 1][0]}">${CS_TABS[ti + 1][1]} →</button>` : ''}<button class="btn pri cs-start" data-a="csStart">この球団で始める</button></div>`;
   return `<div class="main" style="max-width:1120px;margin:0 auto"><h1 class="h1">カスタムスタート</h1>
     <p class="lead">選んだ球団の枠（リーグと日程）を使って、自分だけの球団を立ち上げます。決めた内容はプレートにすぐ反映されます。</p>
     <div class="cs"><div class="stack">
-    <div class="tabs cs-tabs" role="tablist">${CS_TABS.map(([v, l]) => `<button role="tab" data-a="csTab" data-v="${v}" class="${v === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="tabs cs-tabs" role="tablist" id="csTabs">${csTabsHtml(D, tab)}</div>
+    ${note}
     ${body}
     ${nav}
-    </div><aside class="cs-side" id="csSide">${csPlate(c)}</aside></div></div>`;
+    </div><aside class="cs-side" id="csSide">${csPlate(c)}</aside></div>
+    <div class="cs-bar" id="csBar">${csBar(c)}</div></div>`;
 }
-ACT.tCustom = () => { const s = UI.title; if (!s.c || (s.team != null && s.c.base !== s.team)) s.c = csFrom(s.team != null ? s.team : 7); s.step = 4; UI.tab.cs = 'team'; UI.resetScroll = true; render(); };
-ACT.csTab = el => { UI.tab.cs = el.dataset.v; UI.resetScroll = true; render(); };
+ACT.tCustom = () => { const s = UI.title; if (!s.c || (s.team != null && s.c.base !== s.team)) s.c = csFrom(s.team != null ? s.team : 7); s.step = 4; s.undo = null; UI.tab.cs = 'team'; UI.resetScroll = true; render(); };
+ACT.csTab = el => { UI.tab.cs = el.dataset.v; UI.title.undo = null; UI.resetScroll = true; render(); };
+/* まとめて変える操作は「元に戻す」で戻せるようにしておく */
+function csUndoable(msg) { UI.title.undo = { c: csClone(UI.title.c), team: UI.title.team, name: UI.title.name, policy: UI.title.policy, msg }; }
+ACT.csUndo = () => {
+  const u = UI.title.undo; if (!u) return;
+  Object.assign(UI.title, { c: u.c, team: u.team, name: u.name, policy: u.policy, undo: null }); render(); toast('元に戻しました');
+};
 ACT.csBase = el => {
   const o = UI.title.c; const ob = csFrom(o.base); const nc = csFrom(+el.value);
+  csUndoable(`ひな形を「${TEAM_DEFS[+el.value].city}${LG.mlb ? '・' : ''}${TEAM_DEFS[+el.value].nick}」に変えました`);
   for (const k of CS_KEEP) if (o[k] !== undefined) nc[k] = o[k];
   // 施設のレベルや球場の形を自分で変えていたら、ひな形を変えてもそのまま残す
   const on = csNorm(o), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -295,12 +446,18 @@ ACT.csBase = el => {
 };
 ACT.csTxt = el => { UI.title.c[el.dataset.k] = el.value; csRefresh(); };
 ACT.csNum = el => { const k = el.dataset.k; UI.title.c[k] = +el.value; const o = document.querySelector(`output[data-out="${k}"]`); if (o) o.textContent = CS_FMT[k] ? CS_FMT[k](+el.value) : el.value; csRefresh(); };
+ACT.csStep = el => {
+  const c = UI.title.c; const k = el.dataset.k; const R = CS_RNG[k]; if (!R) return;
+  const v = clamp(Math.round((csNorm(c)[k] + (+el.dataset.d) * R.s) / R.s) * R.s, R.min, R.max);
+  c[k] = R.s < 1 ? Math.round(v * 100) / 100 : v; render();
+};
 ACT.csSel = el => { UI.title.c[el.dataset.k] = +el.value; render(); };
 ACT.csSet = el => {
   const c = UI.title.c; const k = el.dataset.k; let v = el.dataset.v;
   if (k === 'dome' || k === 'owned') v = v === '1';
-  else if (['fac', 'cash', 'market', 'loan', 'frn', 'scouts'].includes(k)) v = +v;
+  else if (['fac', 'cash', 'market', 'loan', 'frn', 'scouts', 'star', 'prosN'].includes(k)) v = +v;
   if (k === 'dome' && v !== c.dome) { const b = TEAM_DEFS[c.base]; c.hrF = v ? (b.dome ? b.hrF : 1.04) : (b.dome ? 1.0 : b.hrF); }
+  if (k === 'fac' && v !== c.fac) csUndoable(`施設のレベルを水準${v}に合わせました`);
   c[k] = v;
   if (k === 'fac') { const fd = csFacDefault(v); c.sf = fd.sf; c.tf = fd.tf; c.eq = csEqClean(csNorm(c)); }
   render();
@@ -317,14 +474,58 @@ ACT.csEq = el => {
 };
 ACT.csEqN = el => { const e = UI.title.c.eq[el.dataset.k]; if (e) e.n = +el.value; render(); };
 ACT.csEqF = el => { const e = UI.title.c.eq[el.dataset.k]; if (e) e.farm = el.checked; render(); };
-ACT.csEqAll = () => { const c = UI.title.c; const n = csNorm(c); c.eq = Object.assign({}, n.eq); for (const k of eqList()) if (!c.eq[k] && csEqOk(n, k)) c.eq[k] = { n: 1, farm: false }; render(); };
-ACT.csEqNone = () => { UI.title.c.eq = {}; render(); };
+ACT.csEqAll = () => { const c = UI.title.c; csUndoable('置ける設備をすべて置きました'); const n = csNorm(c); c.eq = Object.assign({}, n.eq); for (const k of eqList()) if (!c.eq[k] && csEqOk(n, k)) c.eq[k] = { n: 1, farm: false }; render(); };
+ACT.csEqNone = () => { csUndoable('設備をすべて外しました'); UI.title.c.eq = {}; render(); };
+/* 施設ひとつ分の設備をまとめて置く・外す */
+ACT.csEqFac = el => {
+  const c = UI.title.c; const n = csNorm(c); const fk = el.dataset.k; c.eq = Object.assign({}, n.eq);
+  for (const k of eqList()) if (EQUIP[k].f === fk) { if (el.dataset.v === '1') { if (!c.eq[k] && csEqOk(n, k)) c.eq[k] = { n: 1, farm: false }; } else delete c.eq[k]; }
+  render();
+};
+ACT.csFacOpen = el => { const s = UI.title; s.facOpen = s.facOpen || {}; s.facOpen[el.dataset.k] = !s.facOpen[el.dataset.k]; render(); };
+ACT.csFacOpenAll = el => {
+  const s = UI.title; s.facOpen = {};
+  if (el.dataset.v === '1') { for (const k in STAD_FAC) s.facOpen['s:' + k] = true; for (const k in TEAM_FAC) s.facOpen['t:' + k] = true; }
+  render();
+};
 ACT.csOps = el => { const c = UI.title.c; c.ops = c.ops || {}; c.ops[el.dataset.k] = +el.value; render(); };
 ACT.csYear = el => { UI.title.c.year = clamp(Math.round(+el.value || START_YEAR), 1950, 2200); render(); };
 ACT.csRandom = () => { csRandomize(UI.title.c); render(); };
+ACT.csPreset = el => {
+  const P = CS_PRESETS.find(x => x.k === el.dataset.v); if (!P) return;
+  csUndoable(P.v ? `「${P.n}」の設定にしました` : '細かい設定をおまかせで決めました');
+  csApplyPreset(UI.title.c, P); render();
+};
+ACT.csResetTab = el => {
+  const t = el.dataset.v; const c = UI.title.c; const b = csFrom(c.base); if (!CS_TAB_KEYS[t]) return;
+  csUndoable(`「${(CS_TABS.find(x => x[0] === t) || [0, ''])[1]}」をひな形にもどしました`);
+  for (const k of CS_TAB_KEYS[t]) c[k] = csClone(b[k]);
+  c.eq = csEqClean(csNorm(c)); render();
+};
+ACT.csSum = () => { UI.title.sumOpen = !UI.title.sumOpen; render(); };
+ACT.csSv = () => { UI.title.svOpen = !UI.title.svOpen; render(); };
+ACT.csSave = () => {
+  const L = csSaves(); const it = csSaveItem(UI.title.c, false);
+  const keep = L.filter(x => !x.last).slice(0, CS_SAVE_MAX - 1); const last = L.filter(x => x.last).slice(0, 1);
+  if (!csSavesPut(last.concat([it], keep))) { toast('保存できませんでした（ブラウザの保存領域が使えません）', 'bad'); return; }
+  UI.title.svOpen = true; if (getTab('cs', 'team') !== 'team') toast(`「${it.nm}」の設定を保存しました。「球団・球場」の「保存した設定」から読み込めます`, 'good');
+  else toast(`「${it.nm}」の設定を保存しました`, 'good');
+  render();
+};
+ACT.csLoadCfg = el => {
+  const it = csSaves().find(x => x.id === el.dataset.v); if (!it) { toast('読み込めませんでした', 'bad'); return; }
+  csUndoable(`「${it.nm}」の設定を読み込みました`);
+  const c = Object.assign(csFrom(clamp(Math.round(+it.c.base || 0), 0, TEAM_DEFS.length - 1)), csClone(it.c));
+  c.base = clamp(Math.round(+c.base || 0), 0, TEAM_DEFS.length - 1);
+  Object.assign(UI.title, { c, team: c.base, name: it.user || UI.title.name, policy: POLICIES[it.policy] ? it.policy : UI.title.policy });
+  render();
+};
+ACT.csDelCfg = el => { const L = csSaves(); const it = L.find(x => x.id === el.dataset.v); csSavesPut(L.filter(x => x.id !== el.dataset.v)); if (it) toast(`「${it.nm}」を消しました`); render(); };
 ACT.csStart = () => {
   const s = UI.title; const c = csNorm(s.c);
   if (!c.city || !c.nick) { toast('都市名と愛称を入れてください', 'bad'); UI.tab.cs = 'team'; render(); return; }
+  // 始めた設定を「前回始めた設定」として残す
+  const L = csSaves().filter(x => !x.last); csSavesPut([csSaveItem(s.c, true)].concat(L));
   newGame({ team: c.base, name: s.name.trim() || '球団社長', policy: s.policy, custom: c, mode: LG.mode });
   try { G.user.theme = localStorage.getItem('kyudan_theme') || 'night'; } catch (e) { }
   UI.screen = 'home'; UI.resetScroll = true; UI.title = { step: 0, team: null, name: '', nick: '', policy: 'balance', mode: LG.mode };

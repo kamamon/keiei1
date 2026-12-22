@@ -193,8 +193,8 @@ function injure(p, mult) {
   }
 }
 function gameInjuries(res) {
-  for (const id of res.bp) { const p = P_(id); if (p && p.injW === 0 && chance(0.0016 * injMult(p))) injure(p, injMult(p)); }
-  for (const x of res.pp) { const p = P_(x.id); if (p && p.injW === 0 && chance((x.sp ? 0.006 : 0.0025) * injMult(p) * (x.pc > 115 ? 1.5 : 1))) injure(p, injMult(p)); }
+  for (const id of res.bp) { const p = P_(id); if (p && p.injW === 0 && chance(0.0016 * injMult(p) * ruleK('inj'))) injure(p, injMult(p)); }
+  for (const x of res.pp) { const p = P_(x.id); if (p && p.injW === 0 && chance((x.sp ? 0.006 : 0.0025) * injMult(p) * (x.pc > 115 ? 1.5 : 1) * ruleK('inj'))) injure(p, injMult(p)); }
   batterFatigue(res);
 }
 function weeklyInjuries() {
@@ -206,7 +206,7 @@ function weeklyInjuries() {
       else rec += (T.facLv || 2) * 0.05;
       p.injW = Math.max(0, p.injW - rec);
       if (p.injW < 0.5) { const nm = p.injN; p.injW = 0; p.injN = ''; if (isUser(T.id) && p.lv === 1) touch(); if (isUser(T.id)) { p.recovered = G.year * 100 + t; if (p.lv !== 3 || ovr(p) >= 50) notify('injury', `${p.name}が${nm ? nm + 'から' : '故障から'}復帰しました${p.lv === 1 ? '' : '（いまは2軍）'}`, { pid: p.id, go: 'roster' }); } }
-    } else if (chance((camp ? 0.004 : 0.0018) * injMult(p))) injure(p, injMult(p));
+    } else if (chance((camp ? 0.004 : 0.0018) * injMult(p) * ruleK('inj'))) injure(p, injMult(p));
   }
 }
 
