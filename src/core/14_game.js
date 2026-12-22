@@ -3,7 +3,7 @@
    ========================================================= */
 const START_YEAR = 2027;
 const AGE_W = [[18, 3], [19, 3], [20, 6], [21, 6], [22, 6], [23, 7], [24, 7], [25, 8], [26, 7], [27, 7], [28, 6], [29, 6], [30, 6], [31, 5], [32, 4], [33, 4], [34, 3], [35, 2], [36, 2], [37, 1], [38, 1]];
-function sampleAge() { return wpick(AGE_W, x => x[1])[0]; }
+function sampleAge(bias) { return bias ? wpick(AGE_W, x => x[1] * Math.exp(bias * (x[0] - 26) / 4.5))[0] : wpick(AGE_W, x => x[1])[0]; }
 function curFromPeak(P, age, gt) {
   const g = GT[gt];
   if (age < g.g) return P - (g.g - age) * rf(2.5, 4.2);
@@ -18,11 +18,11 @@ function makeTeam(d, i) {
     titles: { lg: 0, gs: 0, div: 0 }, att: { g: 0, tot: 0 }, star: d.star, shift: d.shift, dPicks: 0, ikPicks: 0, luxY: 0
   };
 }
-function genRoster(T) {
-  if (LG.mlb) return genRosterMLB(T);
+function genRoster(T, opt) {
+  if (LG.mlb) return genRosterMLB(T, opt);
   const shift = T.shift * 0.5 + rf(-1.5, 1.5);
   const add = (pos, pt, o) => {
-    const age = o.age || sampleAge(); const gt = wpick([0, 1, 2], x => [25, 50, 25][x]);
+    const age = o.age || sampleAge(opt && opt.ageB); const gt = wpick([0, 1, 2], x => [25, 50, 25][x]);
     const P = clamp(rn(o.mu || 58 + shift, o.sd || 10), 30, 93);
     const cur = clamp(curFromPeak(P, age, gt), 18, 92);
     const pot = age < GT[gt].g ? P : cur;
@@ -45,10 +45,10 @@ function genRoster(T) {
   for (let i = 0; i < 16; i++) add('P', 'RP', {});
   const bp = { C: 4, '1B': 3, '2B': 3, '3B': 3, SS: 4, OF: 13 };
   for (const pos in bp) for (let i = 0; i < bp[pos]; i++) add(pos, '', {});
-  add('P', 'SP', { frn: true, age: ri(26, 33), mu: 66 + shift * 0.5, sd: 6 });
-  add('P', 'RP', { frn: true, age: ri(26, 33), mu: 65 + shift * 0.5, sd: 6 });
-  add(pick(['1B', 'OF', '3B']), '', { frn: true, age: ri(26, 33), mu: 67 + shift * 0.5, sd: 6 });
-  add(pick(['1B', 'OF']), '', { frn: true, age: ri(26, 33), mu: 65 + shift * 0.5, sd: 6 });
+  // 外国人選手（ふだんは投手2人・野手2人。カスタムスタートでは0〜6人）
+  const nf = opt && opt.frn != null ? opt.frn : 4;
+  const FRN_SET = [['P', 'SP', 66], ['P', 'RP', 65], [['1B', 'OF', '3B'], '', 67], [['1B', 'OF'], '', 65], ['P', 'SP', 64], [['OF', '3B'], '', 66]];
+  for (let i = 0; i < nf; i++) { const [pos, pt, mu] = FRN_SET[i % FRN_SET.length]; add(Array.isArray(pos) ? pick(pos) : pos, pt, { frn: true, age: ri(26, 33), mu: mu + shift * 0.5, sd: 6 }); }
   for (let i = 0; i < 8; i++) {
     const p = add(i < 4 ? 'P' : pick(['C', '2B', 'SS', 'OF', '3B']), i < 2 ? 'SP' : 'RP', { age: ri(18, 22), mu: 52, sd: 9, lv: 3 });
     p.svc = 0; p.sal = ri(24, 50) * 10; p.pop = ri(0, 10);
@@ -104,9 +104,45 @@ function defaultBudget(T) {
   return { scout: 15000 + T.market * 2000, dev: 20000 + T.market * 3000, sales: 15000 + T.market * 2000, ads: 60000 + T.market * 10000, capex: 100000 + T.market * 20000 };
 }
 
+/* カスタムスタート：設備の水準（1〜5）から、施設ごとの最初のレベルを決める（ふだんの開始と同じ決め方） */
+function csFacDefault(fl) {
+  const sf = { seats: 0, vision: fl, food: fl, shop: fl, vip: Math.max(0, fl - 1), amenity: fl, light: fl, turf: fl };
+  const tf = { gym: fl, indoor: Math.max(1, fl - 1), bullpen: fl, farm: fl, dorm: fl, medical: fl, analytics: Math.max(0, fl - 1), club: 0, recov: 0, spring: 0, acad: 0 };
+  return { sf, tf };
+}
+/* 施設のレベルと設備の値打ち（難易度の目安に使う。単位は万円） */
+function csFacValue(c) {
+  const fd = c.sf && c.tf ? c : csFacDefault(c.fac || 2); let v = 0;
+  for (const k in STAD_FAC) for (let i = 0; i < Math.min(5, fd.sf[k] || 0); i++) v += STAD_FAC[k].cost[i];
+  for (const k in TEAM_FAC) for (let i = 0; i < Math.min(5, fd.tf[k] || 0); i++) v += TEAM_FAC[k].cost[i];
+  return v;
+}
+function csEqValue(c) {
+  let v = 0;
+  for (const k in c.eq || {}) {
+    const d = EQUIP[k]; if (!d || (d.lg && d.lg !== LG.mode)) continue;
+    const b = lgPick(d.p); const n = Math.min(c.eq[k].n || 1, d.max || 1);
+    for (let i = 0; i < n; i++) v += b * (1 + 0.25 * i);
+    if (c.eq[k].farm && d.farm) v += b * 0.6;
+  }
+  return v;
+}
 /* カスタムスタートの設定から難易度（★1〜5）を見積もる */
 function customStars(c) {
-  const sc = (c.market - 3) * 0.6 + CUSTOM_STR[c.str].off / 2.5 * 0.6 + (c.pop - 55) / 20 * 0.5 + (c.cash - 250000) / 250000 * 0.4 - CUSTOM_AI[c.ai].off / 2 * 0.4 + (c.owned ? 0.3 : 0) + (c.fac - 2) * 0.15;
+  const f2 = csFacValue({ fac: 2 }), f5 = csFacValue({ fac: 5 });
+  let sc = (c.market - 3) * 0.6 + CUSTOM_STR[c.str].off / 2.5 * 0.6 + (c.pop - 55) / 20 * 0.5 + (c.cash - 250000) / 250000 * 0.4 - CUSTOM_AI[c.ai].off / 2 * 0.4 + (c.owned ? 0.3 : 0);
+  sc += (csFacValue(c) - f2) / (f5 - f2) * 0.45 + csEqValue(c) / (LG.mlb ? 120000 : 160000) * 0.3;
+  sc -= (c.loan || 0) / 250000 * 0.4;
+  sc += ({ few: -0.3, many: 0.3 })[c.fans] || 0;
+  sc += ({ none: -0.3, full: 0.15 })[c.spn] || 0;
+  sc += ({ young: 0.15, vet: -0.25 })[c.agep] || 0;
+  sc += (CUSTOM_PROS[c.pros] || CUSTOM_PROS.normal).off / 6 * 0.2;
+  sc += ({ low: 0.25, high: -0.3 })[c.pay] || 0;
+  sc += (CUSTOM_STAFF[c.staff] || CUSTOM_STAFF.normal).off / 10 * 0.25;
+  sc += ((c.scouts || 4) - 4) * 0.04;
+  sc += ((c.trust != null ? c.trust : 55) - 55) / 35 * 0.3;
+  sc += ({ new: 0.1, old: -0.2 })[c.cond] || 0;
+  sc -= Math.max(0, (c.sage != null ? c.sage : 15) - 15) / 30 * 0.15;
   return clamp(Math.round(3 - sc), 1, 5);
 }
 function applyCustomDef(d, C) {
@@ -117,7 +153,8 @@ function applyCustomDef(d, C) {
   d.market = clamp(+C.market || d.market, 1, 5); d.pop = clamp(+C.pop || d.pop, 5, 95);
   d.cash = Math.max(0, +C.cash || 0); d.fac = clamp(+C.fac, 0, 5); d.owned = !!C.owned;
   d.rent = Math.round(d.rent * (d.cap / baseCap) * (d.dome ? 1.4 : 1) / (baseDome ? 1.4 : 1));
-  if (d.dome && !baseDome) d.hrF = 1.04;
+  if (C.hrF != null && isFinite(+C.hrF)) d.hrF = clamp(Math.round(+C.hrF * 100) / 100, 0.8, 1.2);
+  else if (d.dome && !baseDome) d.hrF = 1.04;
   d.shift = CUSTOM_STR[C.str].off / 0.4;
   d.region = C.region != null ? +C.region : d.region;
   d.star = customStars(C);
@@ -139,6 +176,7 @@ function newGame(o) {
   defs.forEach((d, i) => G.teams.push(makeTeam(d, i)));
   const T = G.teams[o.team];
   if (o.nick) T.nick = o.nick;
+  if (C && C.fans) T.fans = Math.round(T.fans * (CUSTOM_FANS[C.fans] || CUSTOM_FANS.normal).k);
   G.user = {
     tid: T.id, name: o.name || '球団社長', policy: o.policy || 'balance', lineupMode: 'auto', manual: { lu: [], rot: [], su: [], cl: null },
     train: 'normal', autoSwap: true, autoRoster: false, showWeekly: true, theme: 'night', tutorial: true,
@@ -146,30 +184,59 @@ function newGame(o) {
   };
   G.celeQ = [];
   seedHistory(false);
-  for (const t of G.teams) genRoster(t);
+  const ageB = C ? ({ young: -1, vet: 1 })[C.agep] || 0 : 0;
+  for (const t of G.teams) genRoster(t, C && t.id === T.id ? { ageB, frn: LG.mlb || C.frn == null ? null : clamp(Math.round(+C.frn), 0, 6) } : null);
   const d = defs[T.id]; const fl = d.fac;
-  const f = (lv) => ({ lv: Math.max(0, lv), cond: ri(72, 92) });
-  G.stad = { name: d.stadium, cap: d.cap, dome: d.dome, hrF: d.hrF, owned: !!d.owned, rent: d.owned ? 0 : d.rent, age: C ? ri(5, 30) : ri(18, 40), honey: 1,
-    fac: { seats: { lv: 0, cond: 100 }, vision: f(fl), food: f(fl), shop: f(fl), vip: f(fl - 1), amenity: f(fl), light: f(fl), turf: f(fl) } };
-  G.tfac = { gym: f(fl), indoor: f(Math.max(1, fl - 1)), bullpen: f(fl), farm: f(fl), dorm: f(fl), medical: f(fl), analytics: f(fl - 1), club: { lv: 0, cond: 100 }, recov: { lv: 0, cond: 100 }, spring: { lv: 0, cond: 100 }, acad: { lv: 0, cond: 100 } };
+  if (C) {
+    // カスタムスタート：施設ごとのレベルと状態、球場の築年数
+    const cr = (CUSTOM_COND[C.cond] || CUSTOM_COND.normal).r;
+    const fd = C.sf && C.tf ? C : csFacDefault(fl);
+    const g = lv => { lv = clamp(Math.round(+lv || 0), 0, 5); return lv > 0 ? { lv, cond: ri(cr[0], cr[1]) } : { lv: 0, cond: 100 }; };
+    G.stad = { name: d.stadium, cap: d.cap, dome: d.dome, hrF: d.hrF, owned: !!d.owned, rent: d.owned ? 0 : d.rent, age: C.sage != null ? clamp(Math.round(+C.sage), 0, 80) : ri(5, 30), honey: 1, fac: {} };
+    for (const k in STAD_FAC) G.stad.fac[k] = g(fd.sf[k]);
+    G.tfac = {}; for (const k in TEAM_FAC) G.tfac[k] = g(fd.tf[k]);
+  } else {
+    const f = (lv) => ({ lv: Math.max(0, lv), cond: ri(72, 92) });
+    G.stad = { name: d.stadium, cap: d.cap, dome: d.dome, hrF: d.hrF, owned: !!d.owned, rent: d.owned ? 0 : d.rent, age: ri(18, 40), honey: 1,
+      fac: { seats: { lv: 0, cond: 100 }, vision: f(fl), food: f(fl), shop: f(fl), vip: f(fl - 1), amenity: f(fl), light: f(fl), turf: f(fl) } };
+    G.tfac = { gym: f(fl), indoor: f(Math.max(1, fl - 1)), bullpen: f(fl), farm: f(fl), dorm: f(fl), medical: f(fl), analytics: f(fl - 1), club: { lv: 0, cond: 100 }, recov: { lv: 0, cond: 100 }, spring: { lv: 0, cond: 100 }, acad: { lv: 0, cond: 100 } };
+  }
   G.ops = opsInit();
+  if (C) {
+    // 運営プランと、最初から置いてある設備
+    for (const k in C.ops || {}) if (OPS[k] && OPS[k].lv[C.ops[k]]) G.ops.plan[k] = C.ops[k];
+    const ea = (CUSTOM_COND[C.cond] || CUSTOM_COND.normal).eq;
+    for (const k in C.eq || {}) {
+      const e = EQUIP[k]; if (!e || (e.lg && e.lg !== LG.mode) || !eqFacOk(k)) continue;
+      G.ops.eq[k] = { age: ri(ea[0], ea[1]), farm: !!(C.eq[k].farm && e.farm), y: G.year, n: clamp(Math.round(+C.eq[k].n || 1), 1, e.max || 1) };
+    }
+  }
   G.builds = []; G.project = null;
   initTown(T, C ? C.town : 'normal', C ? C.land : 'normal');
   G.fin = { cash: d.cash, y: { rev: {}, exp: {} }, m: { rev: 0, exp: 0 }, months: [], hist: [], loans: [], att: { g: 0, tot: 0, max: 0, sell: 0, list: [] }, lastRev: 400000 + d.market * 300000, lastAtt: 0, awayWeek: 0, capexY: 0 };
+  if (C && C.loan > 0) G.fin.loans.push({ bal: C.loan, rate: 0.018, yrs: 10, pay: Math.ceil(C.loan / 10), taken: y0 - 1 });
   const rm = tixRefMul(T);
   G.tix = refTix(T);
+  if (C && C.tix && C.tix !== 'normal') G.tix = scaleTix(G.tix, (CUSTOM_TIX[C.tix] || CUSTOM_TIX.normal).k);
   G.ads = { lv: { tv: 0, web: 1, paper: 0, train: T.star <= 3 ? 1 : 0, local: 1, video: T.star <= 2 ? 1 : 0 }, paused: false };
+  if (C && C.ads === 'none') for (const k in G.ads.lv) G.ads.lv[k] = 0;
+  if (C && C.ads === 'many') G.ads.lv = { tv: 1, web: 2, paper: 1, train: 1, local: 2, video: 1 };
   G.promo = { queue: [], log: [] };
   G.budget = defaultBudget(T);
-  initUserStaff(T);
+  if (C && C.bud && C.bud !== 'normal') { const k = (CUSTOM_BUD[C.bud] || CUSTOM_BUD.normal).k; for (const b in G.budget) G.budget[b] = Math.round(G.budget[b] * k / 1000) * 1000; }
+  initUserStaff(T, C ? { q: (CUSTOM_STAFF[C.staff] || CUSTOM_STAFF.normal).off, n: C.scouts } : null);
   G.fc = { members: 0, fee: { kids: 1500, reg: 4500, pre: 15000 }, ben: 3, camp: 0, joinY: 0, lastRet: 0.8 };
   G.fc.members = Math.round(fcTarget() * 0.92);
   book('rev', 'fanclub', G.fc.members * fcAvgFee() / 10000);
   G.sponsors = { cur: {}, offers: [], ng: {}, sol: {} };
-  for (const slot of ['chest', 'sleeve', 'partner1', 'backnet', 'fence', 'score']) G.sponsors.cur[slot] = { co: pick(COMPANIES), annual: roundSal(sponsorValue(slot) * rf(0.85, 1.0)), yrs: ri(1, 3), since: G.year - ri(0, 4) };
-  for (const [slot, n] of [['helmet', 2], ['partner2', 1], ['vision', 2], ['bench', 1]]) if (sponsorReq(slot).ok) G.sponsors.offers.push(...genSponsorOffers(slot, n));
+  const spn = C ? C.spn || 'normal' : 'normal';
+  const MAIN_SLOTS = ['chest', 'sleeve', 'partner1', 'backnet', 'fence', 'score'], SUB_SLOTS = [['helmet', 2], ['partner2', 1], ['vision', 2], ['bench', 1]];
+  const signSp = slot => { G.sponsors.cur[slot] = { co: pick(COMPANIES), annual: roundSal(sponsorValue(slot) * rf(0.85, 1.0)), yrs: ri(1, 3), since: G.year - ri(0, 4) }; };
+  if (spn !== 'none') for (const slot of MAIN_SLOTS) signSp(slot);
+  else for (const slot of MAIN_SLOTS) G.sponsors.offers.push(...genSponsorOffers(slot, 1));
+  for (const [slot, n] of SUB_SLOTS) if (sponsorReq(slot).ok) { if (spn === 'full') signSp(slot); else G.sponsors.offers.push(...genSponsorOffers(slot, n)); }
   G.naming = { main: null, farm: null, offers: [], solicit: 0, solicitKind: 'main' };
-  G.owner = { trust: 55, startPop: T.pop, review: null, msgs: [] };
+  G.owner = { trust: C && C.trust != null ? clamp(Math.round(+C.trust), 10, 95) : 55, startPop: T.pop, review: null, msgs: [] };
   G.plan = { goals: [], start: G.year, end: G.year + 2, set: false };
   G.camp = null; G.fallCamp = { on: true, theme: 'balance' }; G.winter = [];
   for (const t of G.teams) {
@@ -181,6 +248,18 @@ function newGame(o) {
     const f = LG.mlb ? clamp(lim / pay, 0.7, 1.5) : clamp(lim / pay, 0.6, 2.2);
     const fl = LG.mlb ? MIN_SAL * 1.3 : 1500;
     for (const p of roster(t.id)) if (p.sal > fl && p.lv !== 3) p.sal = roundSal(Math.max(fl, p.sal * f));
+  }
+  if (C) {
+    // カスタムスタート：若手の伸びしろと年俸の総額
+    const off = (CUSTOM_PROS[C.pros] || CUSTOM_PROS.normal).off, pk = (CUSTOM_PAY[C.pay] || CUSTOM_PAY.normal).k;
+    const fl = LG.mlb ? MIN_SAL * 1.3 : 1500;
+    for (const p of roster(T.id)) {
+      if (off && p.age <= 24) for (const k in p.cap) {
+        if (k === 'vel') p.cap.vel = Math.max(p.a.vel, clamp(p.cap.vel + off * 0.6, 120 + velOff(), 165 + velOff()));
+        else p.cap[k] = Math.max(p.a[k], clamp(p.cap[k] + off, 5, 99));
+      }
+      if (pk !== 1 && p.sal > fl && p.lv !== 3) p.sal = roundSal(Math.max(fl, p.sal * pk));
+    }
   }
   // 能力をそろえたあとで特殊能力を決め直す（持ち味に合った能力がつくように）
   for (const t of G.teams) for (const p of roster(t.id)) { genSkills(p, 0); genTraits(p); }

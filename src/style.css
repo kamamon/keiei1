@@ -239,6 +239,28 @@ table.t.compact td { padding: 4px 6px; } table.t.compact th { padding: 5px 6px; 
 .cf input[type=range] { flex: 1 1 160px; accent-color: var(--lamp); min-width: 0; }
 .cf output { font-family: var(--f-num); min-width: 5.5em; text-align: right; }
 @media (max-width: 860px) { .cs { grid-template-columns: minmax(0, 1fr); } .cs-side { position: static; order: -1; } .cf { grid-template-columns: minmax(0, 1fr); } }
+/* カスタムスタート：タブ・施設ごとのレベルと設備 */
+.cs-tabs { margin-bottom: 2px; }
+.cs-nav { flex-wrap: wrap; gap: 8px; }
+.cs-nav .sp { flex: 1 1 auto; }
+.cs-go { width: 100%; justify-content: center; padding-top: 11px; padding-bottom: 11px; }
+.csf { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.csf:first-child { padding-top: 0; } .csf:last-child { border-bottom: 0; padding-bottom: 0; }
+.csf-h { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.csf-n { min-width: 0; flex: 1 1 260px; }
+.csf-n .small { margin-top: 2px; }
+.csf-lv { display: flex; align-items: center; gap: 8px; }
+.csf-eq { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 14px; margin-top: 8px; padding: 8px 10px; border-radius: var(--r); background: var(--panel2); }
+.eqi { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; min-width: 0; padding: 2px 0; }
+.eqi select.inp { width: auto; padding-top: 2px; padding-bottom: 2px; font-size: 12px; }
+.eqc { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; min-width: 0; }
+.eqc span { overflow-wrap: anywhere; }
+.eqc .eqfx { display: block; font-size: 10.5px; line-height: 1.4; color: var(--ink3); font-weight: 400; white-space: normal; }
+.eqc > span { min-width: 0; }
+.eqc { align-items: flex-start; } .eqc input { margin-top: 2px; }
+.eqc.lock { color: var(--ink3); cursor: default; }
+.eqc small { font-size: 10.5px; color: var(--ink3); white-space: nowrap; }
+.eqc.on span { font-weight: 600; }
 
 /* ===== 街づくり ===== */
 .town { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }

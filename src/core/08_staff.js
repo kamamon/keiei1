@@ -23,11 +23,14 @@ function userScouts() { return (G.ustaff.scouts || []).map(id => G.staff[id]).fi
 function userStaffList() { const out = []; for (const r of USER_ROLES) { const s = uStaff(r); if (s) out.push(s); } return out.concat(userScouts()); }
 function coach(role) { const s = uStaff(role); return s ? s.abil : 30; }
 
-function initUserStaff(T) {
+/* 自球団のスタッフ。opt（カスタムスタート）：q＝能力の上乗せ、n＝スカウトの人数 */
+function initUserStaff(T, opt) {
   G.ustaff = { scouts: [] };
-  const q = 45 + T.market * 3;
+  const q = 45 + T.market * 3 + (opt && opt.q || 0);
   for (const r of USER_ROLES) { const s = makeStaff(r, { q: q + ri(-6, 6) }); s.team = T.id; G.staff[s.id] = s; G.ustaff[r] = s.id; }
-  for (let i = 0; i < 4; i++) { const s = makeStaff('scout', { q: q - 2, reg: [T.region, 1, 3, 5][i] }); s.team = T.id; G.staff[s.id] = s; G.ustaff.scouts.push(s.id); }
+  const ns = opt && opt.n != null ? clamp(Math.round(+opt.n), 1, MAX_SCOUTS) : 4;
+  const regs = [T.region, 1, 3, 5].concat([0, 1, 2, 3, 4, 5].filter(r => ![T.region, 1, 3, 5].includes(r)));
+  for (let i = 0; i < ns; i++) { const s = makeStaff('scout', { q: q - 2, reg: regs[i % regs.length] }); s.team = T.id; G.staff[s.id] = s; G.ustaff.scouts.push(s.id); }
   refreshStaffPool();
 }
 function refreshStaffPool() {
